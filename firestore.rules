@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// Paste this into Firebase console > Firestore Database > Rules, replacing the two
+// placeholder addresses with the Google accounts allowed to use the app.
+// (Keep real addresses out of this file if the repo is public.)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowed() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'YOUR_EMAIL@gmail.com',
+          'WIFES_EMAIL@gmail.com'
+        ];
+    }
+
+    // Weekly lists
+    match /lists/{listId} {
+      allow read, write: if allowed();
+    }
+
+    // Your recipe library (recipes, staples, store routing)
+    match /library/{doc} {
+      allow read, write: if allowed();
+    }
+  }
+}

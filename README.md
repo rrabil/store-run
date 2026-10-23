@@ -36,6 +36,19 @@ what's being cooked, builds the week's JSON from `/private`, and hands back the 
   Google Keep expects, store by store. There's a whole-list copy button and a per-store copy
   button next to each store heading (Keep has choked on very long single pastes before).
 
+## Install on a phone or computer
+
+The app is a PWA: open the deployed GitHub Pages URL in Chrome or Safari and use **Install
+app** / **Add to Home Screen**. It then opens full-screen and keeps working offline.
+
+## Shared weekly lists (optional)
+
+Each week is its own list. With Firebase set up (one-time, see [SETUP-SYNC.md](SETUP-SYNC.md)),
+you and a second person sign in with Google, see your own recipe library (uploaded once from
+`private/data/`), build the week's list from any device, and it syncs live. Without it, the app
+behaves exactly as before. Code: `js/sync.js` (Firebase), `js/firebase-config.js` (your project
+config), `firestore.rules` (who may read/write).
+
 ## The flow
 
 1. **Home** describes the app and starts a new week (or continues the saved one).

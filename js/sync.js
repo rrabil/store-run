@@ -1,0 +1,144 @@
+/* Shared lists via Firebase (Google sign-in + Firestore). Optional: if js/firebase-config.js
+   still has placeholder values, StoreRunSync.enabled is false and the app stays local-only.
+
+   Data layout: collection "lists", one document per weekly list (doc id = list id, a date
+   like "2026-10-19"), holding the same JSON the app already uses plus updatedAt/updatedBy. */
+(function(){
+  "use strict";
+
+  var SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
+  var cfg = window.STORERUN_FIREBASE || {};
+  var enabled = !!cfg.apiKey && cfg.apiKey.indexOf("PASTE_") !== 0;
+
+  var db = null, auth = null, user = null;
+  var authCbs = [];
+  var ready = null;
+
+  function loadScript(src){
+    return new Promise(function(res, rej){
+      var s = document.createElement("script");
+      s.src = src;
+      s.onload = res;
+      s.onerror = function(){ rej(new Error("Couldn't load " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function init(){
+    if(!enabled) return Promise.reject(new Error("Sync is not configured"));
+    if(ready) return ready;
+    ready = loadScript(SDK + "firebase-app-compat.js")
+      .then(function(){ return Promise.all([
+        loadScript(SDK + "firebase-auth-compat.js"),
+        loadScript(SDK + "firebase-firestore-compat.js")
+      ]); })
+      .then(function(){
+        firebase.initializeApp(cfg);
+        auth = firebase.auth();
+        db = firebase.firestore();
+        /* Keeps edits working with no signal in the store; they sync when you're back online. */
+        db.enablePersistence({ synchronizeTabs: true }).catch(function(){});
+        auth.getRedirectResult().catch(function(){});
+        auth.onAuthStateChanged(function(u){
+          user = u;
+          authCbs.forEach(function(cb){ cb(u); });
+        });
+      });
+    ready.catch(function(){ ready = null; });
+    return ready;
+  }
+
+  function onAuth(cb){
+    authCbs.push(cb);
+    if(user !== null) cb(user);
+  }
+
+  function signIn(){
+    return init().then(function(){
+      var provider = new firebase.auth.GoogleAuthProvider();
+      return auth.signInWithPopup(provider).catch(function(e){
+        /* Some phone/PWA browsers block popups; fall back to a full-page redirect. */
+        if(e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")){
+          return auth.signInWithRedirect(provider);
+        }
+        throw e;
+      });
+    });
+  }
+
+  function signOut(){
+    return auth ? auth.signOut() : Promise.resolve();
+  }
+
+  function listRef(id){ return db.collection("lists").doc(id); }
+
+  /* Writes the whole list. Returns a promise. */
+  function save(id, data){
+    var doc = JSON.parse(JSON.stringify(data));   // strips undefined
+    doc.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+    doc.updatedBy = (user && user.email) || "";
+    return listRef(id).set(doc);
+  }
+
+  /* cb(data|null, meta) fires on every change, including our own writes
+     (meta.fromCache / meta.hasPendingWrites let the caller ignore those). */
+  function watch(id, cb, onError){
+    return listRef(id).onSnapshot(function(snap){
+      cb(snap.exists ? snap.data() : null, {
+        fromCache: snap.metadata.fromCache,
+        hasPendingWrites: snap.metadata.hasPendingWrites
+      });
+    }, onError || function(){});
+  }
+
+  /* cb([{id, week, itemCount, updatedBy}]) newest first. */
+  function watchRecent(cb, onError){
+    return db.collection("lists").orderBy("updatedAt", "desc").limit(12).onSnapshot(function(q){
+      cb(q.docs.map(function(d){
+        var x = d.data();
+        return { id: d.id, week: x.week || d.id, itemCount: (x.items || []).length, updatedBy: x.updatedBy || "", data: x };
+      }));
+    }, onError || function(){});
+  }
+
+  /* The household's recipe library: three documents in "library" (recipes, staples, routing),
+     each holding the JSON file as a string (Firestore can't nest arrays directly). */
+  var LIB_DOCS = ["recipes", "staples", "routing"];
+
+  function saveLibrary(files){
+    var batch = db.batch();
+    LIB_DOCS.forEach(function(n){
+      batch.set(db.collection("library").doc(n), {
+        json: JSON.stringify(files[n]),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedBy: (user && user.email) || ""
+      });
+    });
+    return batch.commit();
+  }
+
+  /* Resolves {recipes, staples, routing}, or null if not uploaded yet. */
+  function loadLibrary(){
+    return Promise.all(LIB_DOCS.map(function(n){ return db.collection("library").doc(n).get(); }))
+      .then(function(snaps){
+        if(!snaps.every(function(s){ return s.exists; })) return null;
+        var out = {};
+        LIB_DOCS.forEach(function(n, i){ out[n] = JSON.parse(snaps[i].data().json); });
+        return out;
+      });
+  }
+
+  window.StoreRunSync = {
+    saveLibrary: saveLibrary,
+    loadLibrary: loadLibrary,
+    enabled: enabled,
+    init: init,
+    onAuth: onAuth,
+    signIn: signIn,
+    signOut: signOut,
+    save: save,
+    watch: watch,
+    watchRecent: watchRecent,
+    user: function(){ return user; }
+  };
+})();

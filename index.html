@@ -1,5 +1,11 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Store Run</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2F6B4F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Store Run">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Karla:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -577,6 +583,15 @@ input[type="text"]:focus,select:focus{outline:2px solid var(--accent);outline-of
 .pv-store.s2 i{background:var(--s2)}
 .pv-row{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;padding:4px 0;border-top:1px solid var(--line-soft)}
 .pv-row span:last-child{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;color:var(--ink-2)}
+.cloud-card{margin-top:28px;max-width:560px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.cloud-card h2{font-family:"Fraunces",Georgia,serif;font-size:18px;font-weight:600;margin:0 0 6px}
+.cloud-card p{margin:0 0 12px;font-size:14px;color:var(--ink-2)}
+.cloud-card .who{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13.5px;color:var(--muted);margin-bottom:10px}
+.cloud-card .cloud-err{color:var(--danger)}
+.cloud-lists{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cloud-lists button{width:100%;text-align:left;min-height:48px;padding:10px 14px;border:1px solid var(--line);background:var(--ground);color:var(--ink);border-radius:10px;font:inherit;cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}
+.cloud-lists button:hover{border-color:var(--accent)}
+.cloud-lists .sub{font-size:12.5px;color:var(--muted)}
 .home-foot{margin-top:40px;font-size:13.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 16px}
 .home-foot a{color:var(--accent);text-underline-offset:3px}
 
@@ -698,13 +713,15 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     <section class="hero">
       <p class="eyebrow">Weekly grocery list</p>
       <h1>Pick this week&rsquo;s meals. Get one list, sorted by store.</h1>
-      <p class="hero-sub">Store Run turns your saved recipes and weekly staples into a shopping list ordered by store and aisle, so you walk each store once. It all runs in your browser and nothing is uploaded.</p>
+      <p class="hero-sub">Store Run turns your saved recipes and weekly staples into a shopping list ordered by store and aisle, so you walk each store once. It runs in your browser, and nothing leaves it unless you sign in to share lists with your household.</p>
       <div class="cta-row">
         <button type="button" class="btn btn-primary btn-lg" id="createBtn">Create this week&rsquo;s list</button>
         <button type="button" class="btn btn-lg" id="continueBtn" hidden></button>
       </div>
       <p class="hero-note" id="homeSampleNote" hidden>You&rsquo;re looking at a fictional sample recipe set, so feel free to try everything. Nothing here is real data.</p>
     </section>
+
+    <section class="cloud-card" id="cloudCard" hidden aria-live="polite"></section>
 
     <section class="how" aria-labelledby="howTitle">
       <h2 id="howTitle">How it works</h2>
@@ -816,6 +833,8 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 <div class="toast" id="toast"></div>
 
 <script src="js/list-engine.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/sync.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1317,16 +1336,27 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   }
 
   function saveNow(){
+    saveTimer = null;
     try {
       localStorage.setItem(STATE_KEY, JSON.stringify(state));
       setSync("saved");
     } catch(e){
       setSync("error");
     }
+    cloudPush();
+  }
+
+  /* One id per weekly list; also the document id when lists are shared. */
+  function newListId(){
+    var d = new Date();
+    function p(n){ return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + "-" +
+      Math.random().toString(36).slice(2,5);
   }
 
   function normalize(data){
     return {
+      listId: (typeof data.listId === "string" && data.listId) ? data.listId : newListId(),
       sample: !!data.sample,
       week: typeof data.week === "string" ? data.week : "Untitled week",
       recipeNotes: Array.isArray(data.recipeNotes) ? data.recipeNotes.map(function(n){
@@ -1348,6 +1378,223 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     };
   }
 
+  /* ---------- shared lists (optional; see SETUP-SYNC.md) ---------- */
+
+  var cloud = { user:null, unsub:null, unsubRecent:null, ready:false, last:null, recents:[], error:"", retry:null };
+
+  function cloudJson(s){
+    return JSON.stringify({ week:s.week, recipeNotes:s.recipeNotes, items:s.items });
+  }
+
+  function cloudActive(){
+    return !!(cloud.user && state && !state.sample && state.listId);
+  }
+
+  function cloudPush(){
+    if(!cloudActive() || !cloud.ready) return;
+    var j = cloudJson(state);
+    if(j === cloud.last) return;
+    cloud.last = j;
+    setSync("saving", "Syncing…");
+    StoreRunSync.save(state.listId, state).then(function(){
+      setSync("saved", "Synced");
+    }, function(){
+      cloud.last = null;
+      setSync("error", "Sync failed");
+    });
+  }
+
+  function applyRemote(incoming){
+    if(cloud.last !== cloudJson(incoming) || state.listId !== incoming.listId) return;   // superseded by a local edit
+    var a = document.activeElement;
+    var typing = a && $list.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
+    if(editingId || editingWeek || typing){
+      clearTimeout(cloud.retry);
+      cloud.retry = setTimeout(function(){ applyRemote(incoming); }, 1500);
+      return;
+    }
+    state = incoming;
+    render();
+    renderWeek();
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch(e){}
+    setSync("saved", "Synced");
+  }
+
+  /* Follow the open list's shared copy: push it if new, otherwise take whatever is there. */
+  function cloudWatch(){
+    if(cloud.unsub){ cloud.unsub(); cloud.unsub = null; }
+    clearTimeout(cloud.retry);
+    cloud.ready = false;
+    cloud.last = null;
+    if(!cloudActive()) return;
+    var id = state.listId;
+    cloud.unsub = StoreRunSync.watch(id, function(remote){
+      if(!state || state.listId !== id) return;
+      if(remote === null){
+        cloud.ready = true;
+        if(state.items.length) cloudPush();
+        return;
+      }
+      cloud.ready = true;
+      var incoming = normalize(Object.assign({}, remote, { listId:id, sample:false }));
+      var j = cloudJson(incoming);
+      if(j === cloud.last || saveTimer) return;   // our own write echoing back, or a local edit about to save
+      cloud.last = j;
+      applyRemote(incoming);
+    }, function(e){
+      setSync("error", e && e.code === "permission-denied" ? "Not allowed" : "Sync failed");
+    });
+  }
+
+  function watchRecents(){
+    if(cloud.unsubRecent){ cloud.unsubRecent(); cloud.unsubRecent = null; }
+    cloud.recents = [];
+    cloud.error = "";
+    if(!cloud.user){ renderCloudCard(); return; }
+    cloud.unsubRecent = StoreRunSync.watchRecent(function(list){
+      cloud.recents = list;
+      renderCloudCard();
+    }, function(e){
+      cloud.error = e && e.code === "permission-denied"
+        ? "This Google account isn’t on the allowed list for this app."
+        : "Couldn’t load shared lists.";
+      renderCloudCard();
+    });
+  }
+
+  function openShared(r){
+    state = normalize(Object.assign({}, r.data, { listId:r.id, sample:false }));
+    editingId = null;
+    render();
+    renderWeek();
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch(e){}
+    cloudWatch();
+    go("review");
+  }
+
+  function renderCloudCard(){
+    var host = document.getElementById("cloudCard");
+    if(!StoreRunSync.enabled){ host.hidden = true; return; }
+    host.hidden = false;
+    host.innerHTML = "";
+    if(!cloud.user){
+      host.appendChild(el("h2", null, "Share with your household"));
+      host.appendChild(el("p", null, "Sign in with Google to keep each week’s list in sync between your phones."));
+      var b = el("button", "btn btn-primary", "Sign in with Google");
+      b.type = "button";
+      b.addEventListener("click", function(){
+        StoreRunSync.signIn().catch(function(e){
+          if(e && e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") showToast("Sign-in failed");
+        });
+      });
+      host.appendChild(b);
+      return;
+    }
+    host.appendChild(el("h2", null, "Your lists"));
+    var who = el("div", "who");
+    who.appendChild(el("span", null, "Signed in as " + (cloud.user.email || "")));
+    var out = el("button", "btn btn-quiet", "Sign out");
+    out.type = "button";
+    out.addEventListener("click", function(){ StoreRunSync.signOut(); });
+    who.appendChild(out);
+    host.appendChild(who);
+    if(cloud.error){ host.appendChild(el("p", "cloud-err", cloud.error)); return; }
+
+    var lib = el("div", "who");
+    var n = library && library.recipes && library.recipes.recipes ? library.recipes.recipes.length : 0;
+    lib.appendChild(el("span", null, library && library.cloud
+      ? "Recipes: your library (" + n + ")"
+      : "Recipes: sample set. Upload yours to use them here."));
+    var up = el("button", "btn btn-quiet", library && library.cloud ? "Replace recipes" : "Upload my recipes");
+    up.type = "button";
+    var inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "application/json,.json";
+    inp.multiple = true;
+    inp.hidden = true;
+    inp.addEventListener("change", function(){ if(inp.files.length) uploadLibrary(inp.files); inp.value = ""; });
+    up.addEventListener("click", function(){ inp.click(); });
+    lib.appendChild(up);
+    lib.appendChild(inp);
+    host.appendChild(lib);
+    if(!cloud.recents.length){
+      host.appendChild(el("p", null, "No shared lists yet. Build this week’s list and it will show up here, on every signed-in device."));
+      return;
+    }
+    var ul = el("ul", "cloud-lists");
+    cloud.recents.forEach(function(r){
+      var li = el("li");
+      var btn = el("button");
+      btn.type = "button";
+      btn.appendChild(el("b", null, r.week));
+      btn.appendChild(el("span", "sub", r.itemCount + " items" + (r.updatedBy ? " · last edit by " + r.updatedBy.split("@")[0] : "")));
+      btn.addEventListener("click", function(){ openShared(r); });
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+    host.appendChild(ul);
+  }
+
+  /* Re-pick the recipe library (e.g. after sign-in/out or an upload) and refresh what's showing. */
+  function reloadLibrary(){
+    libraryPromise = null;
+    library = null;
+    loadLibrary().then(function(){
+      updateBadge();
+      if(view === "home") renderHome();
+      else if(view === "pick") renderPick();
+      else if(view === "staples") renderStaples();
+    }).catch(function(){});
+  }
+
+  var LIB_FILES = ["recipes", "staples", "routing"];
+
+  function uploadLibrary(fileList){
+    var found = {};
+    Array.prototype.forEach.call(fileList, function(f){
+      var n = f.name.replace(/\.json$/i, "").toLowerCase();
+      if(LIB_FILES.indexOf(n) !== -1) found[n] = f;
+    });
+    var missing = LIB_FILES.filter(function(n){ return !found[n]; });
+    if(missing.length){
+      showToast("Pick all three files. Missing: " + missing.map(function(n){ return n + ".json"; }).join(", "));
+      return;
+    }
+    Promise.all(LIB_FILES.map(function(n){
+      return new Promise(function(res, rej){
+        var r = new FileReader();
+        r.onload = function(){ try { res(JSON.parse(r.result)); } catch(e){ rej(new Error(n + ".json isn’t valid JSON")); } };
+        r.onerror = function(){ rej(new Error("Couldn’t read " + n + ".json")); };
+        r.readAsText(found[n]);
+      });
+    })).then(function(a){
+      var files = { recipes:a[0], staples:a[1], routing:a[2] };
+      if(!files.recipes || !Array.isArray(files.recipes.recipes)) throw new Error("recipes.json doesn’t look like a recipe library");
+      return StoreRunSync.saveLibrary(files);
+    }).then(function(){
+      showToast("Recipes uploaded");
+      reloadLibrary();
+    }).catch(function(e){
+      showToast("Upload failed: " + (e && e.message ? e.message : "try again"));
+    });
+  }
+
+  function cloudInit(){
+    renderCloudCard();
+    if(!StoreRunSync.enabled) return;
+    StoreRunSync.init().then(function(){
+      StoreRunSync.onAuth(function(u){
+        cloud.user = u;
+        renderCloudCard();
+        watchRecents();
+        cloudWatch();
+        reloadLibrary();
+      });
+    }).catch(function(){
+      setSync("local", "Offline: saved to browser");
+    });
+  }
+
   /* ---------- import / export ---------- */
 
   document.getElementById("importBtn").addEventListener("click", function(){
@@ -1365,6 +1612,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         editingId = null;
         render();
         renderWeek();
+        cloudWatch();
         saveNow();
         showToast("Imported " + (state.week || "week"));
       } catch(e){
@@ -1482,9 +1730,19 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         return r.json();
       });
     }
-    libraryPromise = Promise.all([get("recipes.json"), get("staples.json"), get("routing.json")])
-      .then(function(a){
-        library = { recipes:a[0], staples:a[1], routing:a[2], base:base, isSample: base === "data/library" };
+    var explicit = base !== "data/library";
+    /* Signed in without an explicit ?library=: use the household's uploaded recipes if any. */
+    var fromCloud = (cloud.user && !explicit)
+      ? StoreRunSync.loadLibrary().catch(function(){ return null; })
+      : Promise.resolve(null);
+    libraryPromise = fromCloud.then(function(c){
+      if(c) return { recipes:c.recipes, staples:c.staples, routing:c.routing, base:"cloud", isSample:false, cloud:true };
+      return Promise.all([get("recipes.json"), get("staples.json"), get("routing.json")]).then(function(a){
+        return { recipes:a[0], staples:a[1], routing:a[2], base:base, isSample: base === "data/library" };
+      });
+    })
+      .then(function(lib){
+        library = lib;
         var ids = {};
         library.recipes.recipes.forEach(function(r){ ids[r.id] = true; });
         plan.picks = plan.picks.filter(function(p){ return ids[p.id]; });
@@ -1539,6 +1797,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     cont.hidden = !has;
     if(has) cont.textContent = state.sample ? "See the sample list" : "Continue: " + (state.week || "this week’s list");
     document.getElementById("homeSampleNote").hidden = !(library && library.isSample);
+    renderCloudCard();
   }
 
   function libraryError(host){
@@ -1739,6 +1998,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     editingId = null;
     render();
     renderWeek();
+    cloudWatch();
     saveNow();
     go("review");
     showToast("Built a list with " + state.items.length + " items");
@@ -1752,6 +2012,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     editingId = null;
     render();
     renderWeek();
+    cloudWatch();
     saveNow();
     go("pick");
   }
@@ -1788,6 +2049,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     render();
     renderWeek();
     setSync("saved", "Loaded");
+    cloudWatch();
   }
 
   function listParam(){
@@ -1840,6 +2102,8 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         if(!r.ok) throw new Error("not found");
         return r.json();
       }).then(function(data){
+        /* Same file => same shared list, so reopening the URL doesn't create duplicates. */
+        if(!data.listId) data.listId = path.replace(/^.*\//, "").replace(/\.json$/i, "");
         boot(data);
         saveNow();
         showView("review");
@@ -1852,6 +2116,15 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     }
     loadFallback(function(){ showView(hashView() || "home"); });
   })();
+
+  cloudInit();
+
+  /* Installable app + offline shell (needs http(s); skipped on file://) */
+  if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
 
 })();
 </script>
