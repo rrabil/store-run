@@ -6,3 +6,11 @@ docs/_site/
 docs/.jekyll-cache/
 docs/.bundle/
 docs/vendor/
+
+# Recipe reader (Cloud Functions): installed packages and private settings
+functions/node_modules/
+functions/.env
+functions/.env.*
+.firebase/
+firebase-debug.log
+!functions/.env.example

@@ -32,6 +32,9 @@ jobs:
             --exclude='docs' \
             --exclude='_site' \
             --exclude='private' \
+            --exclude='functions' \
+            --exclude='firebase.json' \
+            --exclude='.firebaserc' \
             ./ _site/
 
       - name: Set up Ruby

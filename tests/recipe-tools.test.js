@@ -98,6 +98,24 @@
   eq("A to Z ignores case", groups[3].recipes.map(function (r) { return r.name; }), ["Apple salad", "zucchini bake"]);
   eq("export categories include Other", T.categoriesFor([], ["Chicken"]), ["Chicken", "Other"]);
 
+  var scan = T.fromScannedText([
+    "142", "WEEKNIGHT SHAKSHUKA", "Serves 4", "Prep time: 10 min", "",
+    "Ingredients", "e 2 tbsp olive oil", "• 1 onion, chopped", "l/2 tsp cumin", "« 1 (28 oz) can crushed tomatoes", "6 large eggs",
+    "Directions", "1. Heat the oil in a large skillet over medium heat and cook the onion until soft, about 5 minutes."
+  ].join("\n"));
+  eq("photo text: title found above Ingredients", scan.name, "Weeknight shakshuka");
+  eq("photo text: only the ingredient lines, cleaned", scan.text.split("\n"),
+    ["2 tbsp olive oil", "1 onion, chopped", "1/2 tsp cumin", "1 (28 oz) can crushed tomatoes", "6 large eggs"]);
+  var scan2 = T.fromScannedText("2 cups rice\n1 lb chicken thighs\nServes 4\nMethod\nCook the rice.");
+  eq("photo text: no heading keeps lines before the method", [scan2.name, scan2.text], ["", "2 cups rice\n1 lb chicken thighs"]);
+  eq("photo text: parses into ingredients", T.parseText(scan.text).map(function (p) { return p.name; }).slice(0, 3), ["Olive oil", "Onion", "Cumin"]);
+
+  var scan3 = T.fromScannedText("SHAKSHUKA\nPreparation time: 10 minutes\nIngredients\n2 cups flour\nTo make the glaze\n1 cup sugar\nNotes:\n1 (28 oz) can tomatoes,\npreferably San Marzano\nMethod\nMix it all.");
+  eq("photo text: prep time and sub-headings don't end the list; wrapped lines joined", [scan3.name, scan3.text.split("\n")],
+    ["Shakshuka", ["2 cups flour", "To make the glaze", "1 cup sugar", "1 (28 oz) can tomatoes, preferably San Marzano"]]);
+  var scan4 = T.fromScannedText("Directions\nStir well.\nBEAN SOUP\nIngredients\n1 can beans");
+  eq("photo text: directions read first (two columns)", [scan4.name, scan4.text], ["Bean soup", "1 can beans"]);
+
   var failed = results.filter(function (r) { return !r.ok; });
   var report = {
     results: results, passed: results.length - failed.length, failed: failed.length,
