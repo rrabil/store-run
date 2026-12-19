@@ -77,7 +77,7 @@ for that aisle, and flags pantry aisles (spices, oils and sauces, baking) as "ch
 You check it all on the next screen, then save. From the meal picker, **Save and add to
 this week** also ticks the new recipe.
 
-**Take or choose a photo** (up to 4 photos, for recipes that run across pages) reads the
+**Take a photo** opens the camera; the link under it picks up to 4 saved photos or screenshots. Either way the app reads the
 photo's text right on the phone, for free, and puts the ingredient lines in the paste box to
 check before **Next**. It works best on printed pages and screenshots; the first use downloads
 the reader (about 7 MB, from the jsDelivr CDN, pinned to one version), after which the browser

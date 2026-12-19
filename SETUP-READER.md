@@ -1,6 +1,6 @@
 # Turning on the AI recipe reader (optional, about 20 minutes)
 
-Out of the box, **Take or choose a photo** uses a free reader that runs on your phone. It handles
+Out of the box, **Take a photo** (and choosing saved photos) uses a free reader that runs on your phone. It handles
 printed pages and screenshots well, but not handwriting, and links are only saved, not read.
 
 The AI reader does more: it reads handwriting and messy photos, and fills in a recipe straight from

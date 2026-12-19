@@ -760,6 +760,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 .reader-photo b{font-family:"Fraunces",Georgia,serif;font-size:20px;font-weight:600}
 .reader-photo span{font-size:14px;opacity:.9}
 .reader-photo:disabled,.reader button:disabled{opacity:.5;cursor:default}
+.reader-pick{display:block;width:100%;margin:6px 0 0;padding:12px 8px;background:none;border:0;color:var(--accent);font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:center;cursor:pointer}
 .reader-status{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:var(--accent-soft);color:var(--ink-2);font-size:14.5px;display:flex;gap:10px;align-items:center}
 .reader-status.err{background:var(--flag-soft);color:var(--flag)}
 .reader-status.ok{background:var(--accent-soft);color:var(--ink)}
@@ -901,9 +902,11 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     <div class="reader" id="readerBox">
       <button type="button" class="reader-photo" id="photoBtn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-        <b>Take or choose a photo</b>
-        <span id="photoHint">A cookbook page, recipe card or screenshot. Up to 4 photos.</span>
+        <b>Take a photo</b>
+        <span id="photoHint">Of a cookbook page or recipe card. Recipe on two pages? Take one, then the next.</span>
       </button>
+      <button type="button" class="reader-pick" id="pickPhotosBtn">Or choose saved photos or screenshots</button>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
       <input type="file" id="photoInput" accept="image/*" multiple hidden>
       <div class="form-card">
         <div class="field">
@@ -2715,7 +2718,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     st.innerHTML = "";
     if(kind === "busy") st.appendChild(el("span","spin"));
     if(msg) st.appendChild(el("span", null, msg));
-    ["photoBtn","readLinkBtn","addNext"].forEach(function(id){ document.getElementById(id).disabled = kind === "busy"; });
+    ["photoBtn","pickPhotosBtn","readLinkBtn","addNext"].forEach(function(id){ document.getElementById(id).disabled = kind === "busy"; });
   }
 
   function readerReady(){
@@ -2888,7 +2891,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     if(!AI_READER) return;
     document.getElementById("readLinkBtn").hidden = false;
     document.getElementById("addLinkLabel").textContent = "Or a link to the recipe";
-    document.getElementById("photoHint").textContent = "A cookbook page, recipe card, screenshot or handwritten list. Up to 4 photos.";
+    document.getElementById("photoHint").textContent = "Of a cookbook page, recipe card or handwritten list. Recipe on two pages? Take one, then the next.";
   }
 
   function readLink(){
@@ -3288,12 +3291,19 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   document.getElementById("libSearch").addEventListener("input", function(){ if(library) renderRecipes(); });
   document.getElementById("libDownload").addEventListener("click", downloadRecipes);
   document.getElementById("addNext").addEventListener("click", addNext);
+  /* Two pickers: phones only offer the camera when the picker takes one photo at a time,
+     so "Take a photo" opens the camera and the link below opens the photo library. */
   document.getElementById("photoBtn").addEventListener("click", function(){
+    if(readerReady()) document.getElementById("cameraInput").click();
+  });
+  document.getElementById("pickPhotosBtn").addEventListener("click", function(){
     if(readerReady()) document.getElementById("photoInput").click();
   });
-  document.getElementById("photoInput").addEventListener("change", function(ev){
-    readPhotos(ev.target.files);
-    ev.target.value = "";
+  ["cameraInput","photoInput"].forEach(function(id){
+    document.getElementById(id).addEventListener("change", function(ev){
+      readPhotos(ev.target.files);
+      ev.target.value = "";
+    });
   });
   document.getElementById("readLinkBtn").addEventListener("click", readLink);
   setUpReader();
