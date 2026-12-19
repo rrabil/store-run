@@ -45,6 +45,11 @@ or the personal reference files under `/data`.
    making him click Import). He reviews/edits there — you don't need to simulate that step.
 5. If he gives a new recipe that isn't in `private/recipes.md` yet, add it there (with
    scaling/exclusions/substitutions) so it doesn't need re-explaining next time.
+   Richard can also add and edit recipes in the app itself (Recipes page). Those live in the
+   app (Firestore or the browser), not in `/private`, until he uses **Download my recipes**
+   and saves the file over `private/data/recipes.json`. If a recipe he names isn't in
+   `/private`, ask whether he added it in the app and, if so, have him download first; then
+   bring `private/recipes.md` in step with the downloaded JSON.
 6. If he corrects something durable (a recipe detail, a staple, a routing rule, a Keep
    formatting quirk), update the relevant file in `/private` (or `data/keep-format.md` /
    `data/store-layouts.md` if it's genuinely generic, not household-specific) — don't just

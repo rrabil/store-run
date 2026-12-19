@@ -107,9 +107,12 @@ def check_recipes(folder, doc, stores, sections):
         sv = r.get("servings")
         if sv is not None and not (is_num(sv) and sv > 0):
             err(w, "servings must be a positive number or null")
-        for k in ("aliases", "exclusions", "notes"):
+        for k in ("aliases", "exclusions", "notes", "tags"):
             if not isinstance(r.get(k, []), list):
                 err(w, "%s must be a list" % k)
+        for k in ("description", "sourceUrl"):
+            if not isinstance(r.get(k, ""), str):
+                err(w, "%s must be text" % k)
         for s in r.get("substitutions", []):
             if not (s.get("from") and s.get("to")):
                 err(w, "each substitution needs from and to")

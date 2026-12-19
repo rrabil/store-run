@@ -6,7 +6,8 @@
     "Beef & lamb",
     "Pork",
     "Fish & seafood",
-    "Vegetarian"
+    "Vegetarian",
+    "Other"
   ],
   "recipes": [
     {

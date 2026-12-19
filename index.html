@@ -686,6 +686,74 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   .tally{text-align:left}
   .meter{width:100%}
 }
+
+/* ---------- home tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:640px;margin-top:6px}
+.tile{display:flex;flex-direction:column;border:1px solid var(--line);background:var(--surface);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.tile-main{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:20px 18px 16px;flex:1;min-height:150px;color:var(--ink)}
+.tile-main svg{width:34px;height:34px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile-main b{font-family:"Fraunces",Georgia,serif;font-size:22px;font-weight:600;line-height:1.15}
+.tile-main span{font-size:14px;color:var(--muted)}
+.tile-sub{min-height:50px;border-top:1px solid var(--line);color:var(--accent);font-weight:700;font-size:15px}
+.tile-sub:hover,.tile-main:hover{background:var(--accent-soft)}
+.tile-hero{background:var(--accent);border-color:var(--accent)}
+.tile-hero .tile-main,.tile-hero .tile-main span,.tile-hero .tile-sub{color:var(--ground)}
+.tile-hero .tile-main svg{stroke:var(--ground)}
+.tile-hero .tile-sub{border-top-color:rgba(255,255,255,.28);font-weight:500}
+.tile-hero .tile-sub:hover,.tile-hero .tile-main:hover{background:rgba(255,255,255,.08)}
+.tile button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px;border-radius:0}
+.how-sub{color:var(--ink-2);max-width:60ch;margin:0 0 16px}
+@media (max-width:420px){.tiles{grid-template-columns:1fr}.tile-main{min-height:0}}
+
+/* ---------- recipes, add, edit ---------- */
+.search-row{display:flex;gap:8px;align-items:stretch}
+.search-row input{flex:1 1 auto;min-width:0}
+.search-row .btn{white-space:nowrap}
+.not-here{text-align:center;color:var(--muted);margin:18px 0 0}
+.lib-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:60px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--ink)}
+.lib-row:hover{border-color:var(--accent)}
+.lib-row .recipe-text{flex:1}
+.lib-row .chev{color:var(--muted);font-size:22px}
+.lib-foot{margin-top:28px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.lib-foot p{margin:0;max-width:52ch}
+.q-none .btn{margin-top:10px}
+.form-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:16px;display:grid;gap:14px}
+.form-card .field{display:grid;gap:6px}
+.form-card label,.lbl{font-size:13.5px;font-weight:700;color:var(--ink-2)}
+.opt{font-weight:400;color:var(--muted)}
+.form-card input,.form-card textarea,.form-card select,.ing-ed input,.ing-ed select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--ground);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:46px}
+.form-card textarea{resize:vertical;min-height:72px}
+.form-card .muted-text{margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--ground);color:var(--ink-2);font-size:14.5px}
+.tag[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.banner{margin-top:16px;padding:10px 14px;border-radius:10px;background:var(--flag-soft);color:var(--flag);font-size:14.5px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.banner .btn{min-height:40px}
+.ings-head{font-family:"Fraunces",Georgia,serif;font-size:19px;font-weight:600;margin:24px 0 4px}
+.ings-note{font-size:13.5px;color:var(--muted);margin:0 0 8px}
+.ings{display:grid;gap:6px}
+.ing{display:grid;grid-template-columns:88px minmax(0,1fr) 18px;gap:10px;align-items:center;width:100%;text-align:left;min-height:56px;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+.ing:hover{border-color:var(--accent)}
+.ing.unsure{background:var(--flag-soft);border-color:var(--flag)}
+.ing .q{font-weight:700;font-size:14.5px}
+.ing .nm{font-size:15.5px;line-height:1.3}
+.ing .st{display:block;font-size:12.5px;color:var(--muted)}
+.ing.unsure .st{color:var(--flag)}
+.ing .chev{color:var(--muted);font-size:20px}
+.ing-ed{background:var(--surface);border:1.5px solid var(--accent);border-radius:12px;padding:12px;display:grid;gap:10px}
+.ing-ed .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ing-ed label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--ink-2)}
+.ing-ed .chk{display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px;min-height:44px}
+.ing-ed .chk input{width:22px;height:22px;min-height:0}
+.ing-ed .raw{font-size:13px;color:var(--muted);margin:0}
+.ing-ed .err{color:var(--danger);font-size:13.5px;margin:0}
+.ing-ed .row-btns{display:flex;gap:8px}
+.ing-ed .row-btns .btn-primary{flex:1;justify-content:center}
+.add-ing{margin-top:10px}
+.form-card .field label{font-family:inherit;font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink-2)}
+#viewEdit .actionbar{flex-wrap:wrap}
+@media (max-width:480px){#viewEdit .actionbar #editSaveAdd{flex:1 1 100%;order:3;justify-content:center}}
+#editDelete{margin-top:18px}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
@@ -714,10 +782,21 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     <section class="hero">
       <p class="eyebrow">Weekly grocery list</p>
       <h1>Pick this week&rsquo;s meals. Get one list, sorted by store.</h1>
-      <p class="hero-sub">Store Run turns your saved recipes and weekly staples into a shopping list ordered by store and aisle, so you walk each store once. It runs in your browser, and nothing leaves it unless you sign in to share lists with your household.</p>
-      <div class="cta-row">
-        <button type="button" class="btn btn-primary btn-lg" id="createBtn">Create this week&rsquo;s list</button>
-        <button type="button" class="btn btn-lg" id="continueBtn" hidden></button>
+      <div class="tiles">
+        <div class="tile">
+          <button type="button" class="tile-main" id="recipesTile">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg>
+            <b>Recipes</b><span id="recipesTileSub">Browse and edit your recipes</span>
+          </button>
+          <button type="button" class="tile-sub" id="addRecipeTile">+ Add recipe</button>
+        </div>
+        <div class="tile tile-hero">
+          <button type="button" class="tile-main" id="listTile">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg>
+            <b id="listTileTitle">Make a list</b><span id="listTileSub">Pick meals, get one list by store</span>
+          </button>
+          <button type="button" class="tile-sub" id="newListBtn" hidden>Start a new list</button>
+        </div>
       </div>
       <p class="hero-note" id="homeSampleNote" hidden>You&rsquo;re looking at a fictional sample recipe set, so feel free to try everything. Nothing here is real data.</p>
     </section>
@@ -726,6 +805,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 
     <section class="how" aria-labelledby="howTitle">
       <h2 id="howTitle">How it works</h2>
+      <p class="how-sub">Store Run turns your saved recipes and weekly staples into a shopping list ordered by store and aisle, so you walk each store once. It runs in your browser, and nothing leaves it unless you sign in to share lists with your household.</p>
       <div class="how-grid">
         <ol class="how-list">
           <li><span class="how-n">1</span><div><b>Pick your meals</b><span class="t">Tap the recipes you&rsquo;re cooking. Halve or double a batch if you need to.</span></div></li>
@@ -760,14 +840,105 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     </div>
     <div class="search field">
       <label for="recipeSearch" class="muted-text">Search recipes</label>
-      <input type="text" id="recipeSearch" placeholder="Name, protein&hellip;" autocomplete="off">
+      <div class="search-row">
+        <input type="text" id="recipeSearch" placeholder="Name, protein&hellip;" autocomplete="off">
+        <button type="button" class="btn" id="pickAdd">+ New recipe</button>
+      </div>
     </div>
     <div id="pickBody"></div>
+    <p class="not-here" id="pickNotHere" hidden>Not here? <button type="button" class="btn btn-quiet" id="pickAdd2">Add a recipe</button></p>
     <div class="actionbar">
       <span class="count" id="pickCount">0 recipes picked</span>
       <span class="grow"></span>
       <button type="button" class="btn btn-quiet" id="clearPicks">Clear</button>
       <button type="button" class="btn btn-primary btn-lg" id="toStaples">Next: staples &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ===== Recipes (browse, add, edit) ===== -->
+  <div id="viewRecipes" hidden>
+    <div class="view-head">
+      <h2>Your recipes</h2>
+      <p>Grouped by main protein, A to Z. Tap a recipe to edit it.</p>
+    </div>
+    <div class="search field">
+      <label for="libSearch" class="muted-text">Search recipes</label>
+      <div class="search-row">
+        <input type="text" id="libSearch" placeholder="Name, protein, tag&hellip;" autocomplete="off">
+        <button type="button" class="btn btn-primary" id="libAdd">+ Add recipe</button>
+      </div>
+    </div>
+    <div id="libBody"></div>
+    <div class="lib-foot">
+      <p class="muted-text" id="libWhere"></p>
+      <button type="button" class="btn" id="libDownload">Download my recipes</button>
+    </div>
+  </div>
+
+  <!-- ===== Add a recipe: what do you have? ===== -->
+  <div id="viewAdd" hidden>
+    <div class="view-head">
+      <h2>Add a recipe</h2>
+      <p>Paste what you have. You&rsquo;ll check everything on the next screen before it&rsquo;s saved.</p>
+    </div>
+    <div class="form-card">
+      <div class="field">
+        <label for="addLink">Link to the recipe <span class="opt">(optional)</span></label>
+        <input type="url" id="addLink" inputmode="url" placeholder="Recipe website or Pinterest pin" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="addText">Ingredients <span class="opt">(optional)</span></label>
+        <textarea id="addText" rows="8" placeholder="Paste the ingredient list, one per line"></textarea>
+      </div>
+      <p class="muted-text">Reading a recipe straight from a link or a photo is coming next. For now, copy the ingredient list from the page and paste it here; the link is saved so you can open the original later.</p>
+    </div>
+    <div class="actionbar">
+      <button type="button" class="btn btn-quiet" id="addCancel">Cancel</button>
+      <span class="grow"></span>
+      <button type="button" class="btn btn-primary btn-lg" id="addNext">Next: check it &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ===== Check and save / edit a recipe ===== -->
+  <div id="viewEdit" hidden>
+    <div class="view-head">
+      <h2 id="editTitle">Check and save</h2>
+      <p id="editIntro">Fix anything that&rsquo;s off, then save.</p>
+    </div>
+    <div id="dupBanner" class="banner" hidden></div>
+    <div class="form-card">
+      <div class="field">
+        <label for="editName">Name</label>
+        <input type="text" id="editName" placeholder="What do you call it?" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="editDesc">Short description <span class="opt">(optional)</span></label>
+        <textarea id="editDesc" rows="2" placeholder="One line to jog your memory"></textarea>
+      </div>
+      <div class="field">
+        <label for="editCat">Main protein</label>
+        <select id="editCat"></select>
+      </div>
+      <div class="field">
+        <span class="lbl" id="tagsLabel">Tags</span>
+        <div class="tags" id="editTags" role="group" aria-labelledby="tagsLabel"></div>
+      </div>
+    </div>
+    <h3 class="ings-head" id="ingsHead">Ingredients</h3>
+    <div id="editIngs" class="ings"></div>
+    <button type="button" class="btn add-ing" id="addIng">+ Add ingredient</button>
+    <div class="form-card">
+      <div class="field">
+        <label for="editLink">Link to the original <span class="opt">(optional)</span></label>
+        <input type="url" id="editLink" inputmode="url" placeholder="https://" autocomplete="off">
+      </div>
+    </div>
+    <button type="button" class="btn btn-danger" id="editDelete" hidden>Delete this recipe</button>
+    <div class="actionbar">
+      <button type="button" class="btn btn-quiet" id="editCancel">Cancel</button>
+      <span class="grow"></span>
+      <button type="button" class="btn" id="editSave">Save</button>
+      <button type="button" class="btn btn-primary btn-lg" id="editSaveAdd" hidden>Save and add to this week</button>
     </div>
   </div>
 
@@ -835,6 +1006,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 
 <script src="js/list-engine.js"></script>
 <script src="js/aisle-suggest.js"></script>
+<script src="js/recipe-tools.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/sync.js"></script>
 <script>
@@ -1602,6 +1774,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
       if(view === "home") renderHome();
       else if(view === "pick") renderPick();
       else if(view === "staples") renderStaples();
+      else if(view === "recipes") renderRecipes();
     }).catch(function(){});
   }
 
@@ -1668,6 +1841,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         renderCloudCard();
         watchRecents();
         cloudWatch();
+        recipeSyncWatch();
         reloadLibrary();
         aisleSyncWatch();
       });
@@ -1763,8 +1937,10 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 
   /* ---------- screens: home -> pick -> staples -> review ---------- */
 
-  var VIEWS = ["home","pick","staples","review"];
-  var VIEW_IDS = { home:"viewHome", pick:"viewPick", staples:"viewStaples", review:"viewReview" };
+  var VIEWS = ["home","pick","staples","review","recipes","add","edit"];
+  var VIEW_IDS = { home:"viewHome", pick:"viewPick", staples:"viewStaples", review:"viewReview",
+    recipes:"viewRecipes", add:"viewAdd", edit:"viewEdit" };
+  var LIST_VIEWS = { pick:1, staples:1, review:1 };
   var view = "home";
   var library = null;
   var libraryPromise = null;
@@ -1823,7 +1999,9 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
       });
     })
       .then(function(lib){
+        lib.baseRecipes = lib.recipes;
         library = lib;
+        applyRecipeEdits();
         var ids = {};
         library.recipes.recipes.forEach(function(r){ ids[r.id] = true; });
         plan.picks = plan.picks.filter(function(p){ return ids[p.id]; });
@@ -1845,12 +2023,15 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     view = name;
     VIEWS.forEach(function(v){ document.getElementById(VIEW_IDS[v]).hidden = (v !== name); });
     document.getElementById("topbar").hidden = (name === "home");
-    document.getElementById("steps").hidden = (name === "home");
+    document.getElementById("steps").hidden = !LIST_VIEWS[name];
     updateSteps();
     updateBadge();
     if(name === "home") renderHome();
     if(name === "pick") enterPick();
     if(name === "staples") enterStaples();
+    if(name === "recipes") enterRecipes();
+    if(name === "add" && !document.getElementById("addText").value) document.getElementById("addLink").focus();
+    if(name === "edit") enterEdit();
     window.scrollTo(0, 0);
   }
 
@@ -1866,19 +2047,39 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     var badge = document.getElementById("sampleBadge");
     var txt = "", fresh = false;
     if(view === "review" && state && state.sample){ txt = "Sample data"; fresh = true; }
-    else if((view === "pick" || view === "staples") && library && library.isSample){ txt = "Sample recipes"; }
+    else if(view !== "home" && view !== "review" && library && library.isSample){ txt = "Sample recipes"; }
     badge.hidden = !txt;
     document.getElementById("sampleBadgeText").textContent = txt;
     document.getElementById("startFresh").hidden = !fresh;
   }
 
+  /* What the big list tile does: continue the list in progress, or start one. */
+  function listInProgress(){
+    if(state && state.items && state.items.length && !state.sample) return "review";
+    if(plan.picks.length) return "pick";
+    return null;
+  }
+
   function renderHome(){
-    var cont = document.getElementById("continueBtn");
-    var has = !!(state && state.items && state.items.length);
-    cont.hidden = !has;
-    if(has) cont.textContent = state.sample ? "See the sample list" : "Continue: " + (state.week || "this week’s list");
+    var n = allRecipes().length;
+    document.getElementById("recipesTileSub").textContent = library
+      ? n + (n === 1 ? " recipe" : " recipes") + " · browse and edit" : "Browse and edit your recipes";
+    var cur = listInProgress();
+    document.getElementById("listTileTitle").textContent = cur ? "Continue this week" : "Make a list";
+    document.getElementById("listTileSub").textContent = cur === "review"
+      ? (state.week || "This week’s list") + " · " + state.items.length + " items"
+      : cur === "pick" ? plan.picks.length + (plan.picks.length === 1 ? " meal" : " meals") + " picked so far"
+      : "Pick meals, get one list by store";
+    document.getElementById("newListBtn").hidden = !cur;
     document.getElementById("homeSampleNote").hidden = !(library && library.isSample);
     renderCloudCard();
+  }
+
+  function newList(){
+    plan = { picks:[], onWeek:{}, season:{} };
+    savePlan();
+    document.getElementById("recipeSearch").value = "";
+    go("pick");
   }
 
   function libraryError(host){
@@ -1956,25 +2157,19 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 
   function renderPick(){
     var host = document.getElementById("pickBody");
-    var q = document.getElementById("recipeSearch").value.trim().toLowerCase();
-    var all = library.recipes.recipes.filter(function(r){
-      if(!q) return true;
-      var hay = (r.name + " " + r.category + " " + (r.aliases || []).join(" ")).toLowerCase();
-      return hay.indexOf(q) !== -1;
-    });
+    var raw = document.getElementById("recipeSearch").value.trim();
+    var q = raw.toLowerCase();
+    var all = allRecipes().filter(function(r){ return recipeMatches(r, q); });
     host.innerHTML = "";
     if(!all.length){
-      host.appendChild(el("div","q-none", q ? "No recipes match “" + q + "”." : "No recipes in this library yet."));
+      host.appendChild(q ? noMatchBox(raw, "pick") : el("div","q-none","No recipes in this library yet. Add one with + New recipe."));
     }
-    var cats = (library.recipes.categories || []).slice();
-    all.forEach(function(r){ if(cats.indexOf(r.category) === -1) cats.push(r.category); });
-    cats.forEach(function(c){
-      var inCat = all.filter(function(r){ return r.category === c; });
-      if(!inCat.length) return;
+    document.getElementById("pickNotHere").hidden = !all.length;
+    RT.groupByCategory(all, library.recipes.categories).forEach(function(g){
       var sec = el("section","cat");
-      sec.appendChild(el("h3",null,c));
+      sec.appendChild(el("h3",null,g.category === RT.OTHER ? "Other / no main protein" : g.category));
       var list = el("div","cat-list");
-      inCat.forEach(function(r){ list.appendChild(recipeCard(r)); });
+      g.recipes.forEach(function(r){ list.appendChild(recipeCard(r)); });
       sec.appendChild(list);
       host.appendChild(sec);
     });
@@ -2098,14 +2293,18 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     go("pick");
   }
 
-  document.getElementById("createBtn").addEventListener("click", function(){
-    plan = { picks:[], onWeek:{}, season:{} };
-    savePlan();
-    document.getElementById("recipeSearch").value = "";
-    go("pick");
+  document.getElementById("listTile").addEventListener("click", function(){
+    var cur = listInProgress();
+    if(cur) go(cur); else newList();
   });
-  document.getElementById("continueBtn").addEventListener("click", function(){ go("review"); });
-  document.getElementById("homeBtn").addEventListener("click", function(){ go("home"); });
+  document.getElementById("newListBtn").addEventListener("click", function(){
+    if(state && state.items.length && !state.sample &&
+       !window.confirm("Start a new list? The list you have now stays until you build the new one.")) return;
+    newList();
+  });
+  document.getElementById("homeBtn").addEventListener("click", function(){
+    if(view === "edit") leaveEditor("home"); else go("home");
+  });
   document.getElementById("changeMeals").addEventListener("click", function(){ go("pick"); });
   document.getElementById("toStaples").addEventListener("click", function(){ go("staples"); });
   document.getElementById("backToPick").addEventListener("click", function(){ go("pick"); });
@@ -2122,6 +2321,560 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   document.querySelectorAll("#steps button").forEach(function(b){
     b.addEventListener("click", function(){ go(b.getAttribute("data-step")); });
   });
+
+  /* ---------- recipes: browse, add, edit (see js/recipe-tools.js) ---------- */
+
+  var RT = window.StoreRunRecipes;
+  var DRAFT_KEY = "storerun_recipeDraft";
+  var draft = null;        // the recipe being added or edited
+  var ingOpen = -1;        // index of the ingredient whose editor is open
+  var recipeUnsub = null;
+  cloud.recipeEdits = {};
+
+  function editsKey(){ return "storerun_recipeEdits:" + libraryBase(); }
+  function localEdits(){
+    try { return JSON.parse(localStorage.getItem(editsKey()) || "{}") || {}; } catch(e){ return {}; }
+  }
+  function currentEdits(){ return library && library.cloud ? cloud.recipeEdits : localEdits(); }
+
+  /* Lay the in-app additions/edits/deletions over the library's own recipes. */
+  function applyRecipeEdits(){
+    if(!library || !library.baseRecipes) return;
+    var base = library.baseRecipes;
+    library.recipes = Object.assign({}, base, {
+      categories: RT.categoriesFor([], base.categories),
+      recipes: RT.applyEdits(base.recipes, currentEdits())
+    });
+  }
+
+  function refreshLibraryViews(){
+    if(view === "home") renderHome();
+    else if(view === "pick") renderPick();
+    else if(view === "recipes") renderRecipes();
+  }
+
+  /* Save one recipe (or {id, deleted:true}) where this library lives. */
+  function storeRecipe(rec){
+    if(library.cloud){
+      cloud.recipeEdits[rec.id] = rec;
+      applyRecipeEdits();
+      return StoreRunSync.saveRecipe(rec);
+    }
+    var all = localEdits();
+    all[rec.id] = rec;
+    try { localStorage.setItem(editsKey(), JSON.stringify(all)); }
+    catch(e){ return Promise.reject(new Error("This browser’s storage is full")); }
+    applyRecipeEdits();
+    return Promise.resolve();
+  }
+
+  /* Shared recipes: follow everyone's additions and edits live. */
+  function recipeSyncWatch(){
+    if(recipeUnsub){ recipeUnsub(); recipeUnsub = null; }
+    cloud.recipeEdits = {};
+    if(!cloud.user) return;
+    recipeUnsub = StoreRunSync.watchRecipes(function(map){
+      cloud.recipeEdits = map;
+      if(library && library.cloud){ applyRecipeEdits(); refreshLibraryViews(); }
+    });
+  }
+
+  function allRecipes(){ return library && library.recipes ? library.recipes.recipes : []; }
+
+  function recipeMatches(r, q){
+    if(!q) return true;
+    var hay = (r.name + " " + r.category + " " + (r.aliases || []).join(" ") + " " + (r.tags || []).join(" ") + " " + (r.description || "")).toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+
+  function noMatchBox(q, from){
+    var box = el("div","q-none");
+    box.appendChild(el("div", null, "No recipe called “" + q + "” yet."));
+    var b = el("button","btn btn-primary","+ Add “" + q + "” as a new recipe");
+    b.type = "button";
+    b.addEventListener("click", function(){ startAdd(from, q); });
+    box.appendChild(b);
+    return box;
+  }
+
+  /* ----- the Recipes page ----- */
+
+  function enterRecipes(){
+    var host = document.getElementById("libBody");
+    if(!library){ host.innerHTML = ""; host.appendChild(el("p","muted-text","Loading recipes…")); }
+    loadLibrary().then(function(){ renderRecipes(); updateBadge(); }).catch(function(){ libraryError(host); });
+  }
+
+  function libMeta(r){
+    var bits = [];
+    if(r.tags && r.tags.length) bits.push(r.tags.join(", "));
+    var n = (r.ingredients || []).length;
+    bits.push(n + (n === 1 ? " ingredient" : " ingredients"));
+    if(r.description) bits.push(r.description);
+    return bits.join(" · ");
+  }
+
+  function renderRecipes(){
+    var host = document.getElementById("libBody");
+    var raw = document.getElementById("libSearch").value.trim();
+    var q = raw.toLowerCase();
+    var rs = allRecipes().filter(function(r){ return recipeMatches(r, q); });
+    host.innerHTML = "";
+    if(!rs.length){
+      host.appendChild(q ? noMatchBox(raw, "recipes") : el("div","q-none","No recipes yet. Add your first one."));
+    }
+    RT.groupByCategory(rs, library.recipes.categories).forEach(function(g){
+      var sec = el("section","cat");
+      sec.appendChild(el("h3", null, g.category === RT.OTHER ? "Other / no main protein" : g.category));
+      var list = el("div","cat-list");
+      g.recipes.forEach(function(r){
+        var b = el("button","lib-row");
+        b.type = "button";
+        var t = el("span","recipe-text");
+        t.appendChild(el("span","recipe-name", r.name));
+        t.appendChild(el("span","recipe-meta", libMeta(r)));
+        b.appendChild(t);
+        b.appendChild(el("span","chev","›"));
+        b.setAttribute("aria-label", "Edit " + r.name);
+        b.addEventListener("click", function(){ startEdit(r.id, "recipes"); });
+        list.appendChild(b);
+      });
+      sec.appendChild(list);
+      host.appendChild(sec);
+    });
+    var where = document.getElementById("libWhere");
+    where.textContent = library.cloud
+      ? "Recipes you add or change here are shared with everyone signed in. Download them to update the recipe files on your computer."
+      : library.isSample
+        ? "This is the fictional sample set. Recipes you add here stay in this browser only."
+        : "Recipes you add or change here are saved in this browser. Download them to update your recipe files.";
+  }
+
+  function downloadRecipes(){
+    var base = library.baseRecipes || library.recipes;
+    var recipes = allRecipes();
+    var out = Object.assign({}, base, {
+      version: base.version || 1,
+      categories: RT.categoriesFor(recipes, base.categories),
+      recipes: recipes
+    });
+    var blob = new Blob([JSON.stringify(out, null, 2) + "\n"], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "recipes.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    showToast("Downloaded recipes.json (" + recipes.length + " recipes)");
+  }
+
+  /* ----- Add a recipe: link and/or pasted ingredients ----- */
+
+  var addFrom = "recipes", addName = "";
+
+  function startAdd(from, name){
+    addFrom = from || "recipes";
+    addName = name || "";
+    document.getElementById("addLink").value = "";
+    document.getElementById("addText").value = "";
+    loadLibrary().then(function(){ go("add"); }).catch(function(){ showToast("Couldn’t load your recipes"); });
+  }
+
+  function storeOrder(){
+    return (library && library.routing && library.routing.storeOrder) || STORES;
+  }
+
+  function addNext(){
+    var link = document.getElementById("addLink").value.trim();
+    var text = document.getElementById("addText").value;
+    if(link && !/^https?:\/\//i.test(link)) link = "https://" + link;
+    var lines = RT.parseText(text);
+    var recipes = allRecipes();
+    var ings = lines.map(function(p){
+      return RT.toIngredient(p, {
+        suggest: function(n){ return suggestAisle(n).section; },
+        recipes: recipes, storeOrder: storeOrder()
+      });
+    });
+    var how = lines.length ? "text" : link ? "link" : "scratch";
+    draft = {
+      isNew: true, from: addFrom, how: how, id: null, orig: null,
+      name: addName ? addName.charAt(0).toUpperCase() + addName.slice(1) : link ? RT.nameFromUrl(link) : "",
+      description: "", tags: [],
+      category: RT.guessCategory(ings.map(function(g){ return g.name; }), library.recipes.categories),
+      ingredients: ings, sourceUrl: link, dirty: !!(link || lines.length || addName)
+    };
+    ingOpen = -1;
+    saveDraft();
+    go("edit");
+  }
+
+  /* ----- Check and save / edit ----- */
+
+  function startEdit(id, from){
+    var r = allRecipes().filter(function(x){ return x.id === id; })[0];
+    if(!r) return;
+    draft = {
+      isNew: false, from: from || "recipes", how: "edit", id: r.id, orig: r,
+      name: r.name, description: r.description || "", tags: (r.tags || []).slice(),
+      category: r.category, sourceUrl: r.sourceUrl || "",
+      ingredients: (r.ingredients || []).map(function(g){ return Object.assign({}, g); }),
+      dirty: false
+    };
+    ingOpen = -1;
+    saveDraft();
+    go("edit");
+  }
+
+  function saveDraft(){
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch(e){}
+  }
+  function clearDraft(){
+    draft = null;
+    ingOpen = -1;
+    try { localStorage.removeItem(DRAFT_KEY); } catch(e){}
+  }
+  function restoreDraft(){
+    if(draft) return true;
+    try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch(e){ draft = null; }
+    return !!draft;
+  }
+  function touch(){ draft.dirty = true; saveDraft(); }
+
+  function enterEdit(){
+    if(!restoreDraft()){ go("recipes"); return; }
+    loadLibrary().then(renderEdit).catch(function(){ showToast("Couldn’t load your recipes"); });
+  }
+
+  function renderEdit(){
+    var d = draft;
+    document.getElementById("editTitle").textContent = d.isNew ? "Check and save" : "Edit recipe";
+    document.getElementById("editIntro").textContent = {
+      text: "Filled in from your pasted ingredients. Check the highlighted lines, then save.",
+      link: "The link is saved. Add the ingredients below, or go back and paste them.",
+      scratch: "Fill in the name, main protein and ingredients, then save.",
+      edit: "Change anything, then save."
+    }[d.how] || "";
+    document.getElementById("editName").value = d.name;
+    document.getElementById("editDesc").value = d.description;
+    document.getElementById("editLink").value = d.sourceUrl;
+
+    var cat = document.getElementById("editCat");
+    cat.innerHTML = "";
+    var opts = [""].concat(RT.categoriesFor(allRecipes(), library.recipes.categories));
+    opts.forEach(function(c){
+      var o = document.createElement("option");
+      o.value = c;
+      o.textContent = c === "" ? "Pick one" : c === RT.OTHER ? "Other / not applicable" : c;
+      cat.appendChild(o);
+    });
+    cat.value = d.category || "";
+
+    var tags = document.getElementById("editTags");
+    tags.innerHTML = "";
+    var tagList = RT.TAGS.slice();
+    allRecipes().concat([{ tags:d.tags }]).forEach(function(r){
+      (r.tags || []).forEach(function(t){ if(tagList.indexOf(t) === -1) tagList.push(t); });
+    });
+    tagList.forEach(function(t){
+      var b = el("button","tag", t);
+      b.type = "button";
+      b.setAttribute("aria-pressed", d.tags.indexOf(t) !== -1 ? "true" : "false");
+      b.addEventListener("click", function(){
+        var i = d.tags.indexOf(t);
+        if(i === -1) d.tags.push(t); else d.tags.splice(i, 1);
+        b.setAttribute("aria-pressed", i === -1 ? "true" : "false");
+        touch();
+      });
+      tags.appendChild(b);
+    });
+
+    document.getElementById("editDelete").hidden = d.isNew;
+    var fromPick = d.from === "pick";
+    document.getElementById("editSaveAdd").hidden = !fromPick;
+    var save = document.getElementById("editSave");
+    save.className = fromPick ? "btn" : "btn btn-primary btn-lg";
+    save.textContent = fromPick ? "Save" : "Save recipe";
+    renderDup();
+    renderIngs();
+  }
+
+  function renderDup(){
+    var box = document.getElementById("dupBanner");
+    var dup = RT.findDuplicate(allRecipes(), draft.name, draft.sourceUrl, draft.id);
+    box.innerHTML = "";
+    box.hidden = !dup;
+    if(!dup) return;
+    box.appendChild(el("span", null, "You already have “" + dup.name + "”."));
+    var b = el("button","btn","Open it instead");
+    b.type = "button";
+    b.addEventListener("click", function(){
+      if(draft.dirty && !window.confirm("Leave this recipe without saving it?")) return;
+      var from = draft.from;
+      clearDraft();
+      startEdit(dup.id, from);
+    });
+    box.appendChild(b);
+  }
+
+  function sectionList(){
+    var secs = (library.routing && library.routing.sections) || DEFAULT_SECTIONS;
+    var out = secs.slice();
+    allSections().forEach(function(s){ if(out.indexOf(s) === -1) out.push(s); });
+    return out;
+  }
+
+  function ingUnsure(g){ return !g.name || !g.store || g.section === "OTHER"; }
+
+  function ingWhere(g){
+    if(!g.name) return "Tap to fill in";
+    var bits = [g.store || "Which store?", g.section === "OTHER" ? "Which aisle?" : g.section.charAt(0) + g.section.slice(1).toLowerCase()];
+    if(g.flag) bits.push("check pantry");
+    if(g.note) bits.push(g.note);
+    return bits.join(" · ");
+  }
+
+  function renderIngs(){
+    var host = document.getElementById("editIngs");
+    host.innerHTML = "";
+    var n = draft.ingredients.length;
+    document.getElementById("ingsHead").textContent = "Ingredients (" + n + ")";
+    draft.ingredients.forEach(function(g, i){
+      host.appendChild(i === ingOpen ? ingEditor(g, i) : ingRow(g, i));
+    });
+    if(!n) host.appendChild(el("p","ings-note","No ingredients yet. Add them one at a time, or go back and paste the whole list."));
+  }
+
+  function ingRow(g, i){
+    var b = el("button","ing" + (ingUnsure(g) ? " unsure" : ""));
+    b.type = "button";
+    var amt = RT.formatAmount(g), top = g.quantityMax != null ? g.quantityMax : g.quantity;
+    b.appendChild(el("span","q", amt + (g.unit ? " " + (top != null ? StoreRunEngine.unitLabel(g.unit, top) : g.unit) : "")));
+    var nm = el("span","nm", g.name || "New ingredient");
+    nm.appendChild(el("span","st", ingWhere(g)));
+    b.appendChild(nm);
+    b.appendChild(el("span","chev","›"));
+    b.setAttribute("aria-label", "Edit " + (g.name || "new ingredient"));
+    b.addEventListener("click", function(){
+      if(ingOpen !== -1 && !closeIngEditor()) return;
+      ingOpen = i;
+      renderIngs();
+      var f = document.getElementById("ingAmt");
+      if(f) f.focus();
+    });
+    return b;
+  }
+
+  function labeled(text, input){
+    var l = el("label", null, text);
+    l.appendChild(input);
+    return l;
+  }
+  function selectOf(id, values, current, blank){
+    var s = document.createElement("select");
+    s.id = id;
+    if(blank){ var o0 = document.createElement("option"); o0.value = ""; o0.textContent = blank; s.appendChild(o0); }
+    values.forEach(function(v){
+      var o = document.createElement("option");
+      o.value = v; o.textContent = v;
+      s.appendChild(o);
+    });
+    s.value = current || "";
+    return s;
+  }
+  function inputOf(id, value, attrs){
+    var i = document.createElement("input");
+    i.type = "text"; i.id = id; i.value = value || ""; i.autocomplete = "off";
+    Object.keys(attrs || {}).forEach(function(k){ i.setAttribute(k, attrs[k]); });
+    return i;
+  }
+
+  function ingEditor(g, i){
+    var box = el("div","ing-ed");
+    var g2 = el("div","g2");
+    g2.appendChild(labeled("Amount", inputOf("ingAmt", RT.formatAmount(g), { inputmode:"decimal", placeholder:"e.g. 2 or 3-4" })));
+    g2.appendChild(labeled("Unit", inputOf("ingUnit", g.unit || "", { placeholder:"cup, lb, can…" })));
+    box.appendChild(g2);
+    var name = inputOf("ingName", g.name, { placeholder:"What to buy" });
+    box.appendChild(labeled("Item", name));
+    box.appendChild(labeled("Note", inputOf("ingNote", g.note, { placeholder:"diced, for the sauce…" })));
+    var g3 = el("div","g2");
+    var store = selectOf("ingStore", storeOrder(), g.store, "Pick a store");
+    var sec = selectOf("ingSec", sectionList(), g.section);
+    g3.appendChild(labeled("Store", store));
+    g3.appendChild(labeled("Aisle", sec));
+    box.appendChild(g3);
+    var chk = el("label","chk");
+    var cb = document.createElement("input");
+    cb.type = "checkbox"; cb.id = "ingFlag"; cb.checked = !!g.flag;
+    chk.appendChild(cb);
+    chk.appendChild(document.createTextNode("Check the pantry first (usually on hand)"));
+    box.appendChild(chk);
+    if(g.raw) box.appendChild(el("p","raw","The recipe said: " + g.raw));
+    var err = el("p","err");
+    err.id = "ingErr"; err.hidden = true;
+    box.appendChild(err);
+    /* a new item name gets a fresh aisle and store guess, until either is picked by hand */
+    var secTouched = false, storeTouched = false;
+    sec.addEventListener("change", function(){ secTouched = true; });
+    store.addEventListener("change", function(){ storeTouched = true; });
+    name.addEventListener("change", function(){
+      if(!name.value.trim()) return;
+      if(!secTouched) sec.value = suggestAisle(name.value).section;
+      if(!storeTouched) store.value = RT.storeForSection(allRecipes(), sec.value, storeOrder());
+    });
+    var btns = el("div","row-btns");
+    var rm = el("button","btn btn-danger","Remove");
+    rm.type = "button";
+    rm.addEventListener("click", function(){
+      draft.ingredients.splice(i, 1);
+      ingOpen = -1;
+      touch();
+      renderIngs();
+    });
+    var done = el("button","btn btn-primary","Done");
+    done.type = "button";
+    done.addEventListener("click", function(){ if(closeIngEditor()) renderIngs(); });
+    btns.appendChild(rm);
+    btns.appendChild(done);
+    box.appendChild(btns);
+    box.addEventListener("keydown", function(ev){
+      if(ev.key === "Enter" && ev.target.tagName === "INPUT"){ ev.preventDefault(); if(closeIngEditor()) renderIngs(); }
+    });
+    return box;
+  }
+
+  /* Write the open ingredient editor back into the draft. False if something needs fixing. */
+  function closeIngEditor(){
+    if(ingOpen === -1) return true;
+    var g = draft.ingredients[ingOpen];
+    var amt = RT.parseAmount(document.getElementById("ingAmt").value);
+    var err = document.getElementById("ingErr");
+    var name = document.getElementById("ingName").value.trim();
+    if(!amt.ok){ err.textContent = "Amount should be a number like 2, 1/2, 1 1/2 or 3-4 (or leave it blank)."; err.hidden = false; return false; }
+    if(!name){ err.textContent = "Give the item a name, or remove it."; err.hidden = false; return false; }
+    var sec = document.getElementById("ingSec").value;
+    if(sec !== g.section || name !== g.name) rememberAisle(name, sec);
+    g.name = name;
+    g.quantity = amt.quantity;
+    g.quantityMax = amt.quantityMax;
+    g.unit = document.getElementById("ingUnit").value.trim() || null;
+    g.note = document.getElementById("ingNote").value.trim();
+    g.store = document.getElementById("ingStore").value;
+    g.section = sec;
+    g.flag = document.getElementById("ingFlag").checked;
+    if(g.quantity == null) g.scales = false;
+    else if(typeof g.scales !== "boolean" || g.raw !== undefined) g.scales = true;
+    ingOpen = -1;
+    touch();
+    return true;
+  }
+
+  function addIngredient(){
+    if(!closeIngEditor()) return;
+    draft.ingredients.push({ name:"", quantity:null, quantityMax:null, unit:null, scales:true,
+      store:"", section:"OTHER", flag:false, optional:false, onHand:false, note:"", group:"" });
+    ingOpen = draft.ingredients.length - 1;
+    touch();
+    renderIngs();
+    document.getElementById("ingAmt").focus();
+  }
+
+  function cleanIngredient(g){
+    var out = Object.assign({}, g);
+    if(out.quantityMax == null) delete out.quantityMax;
+    if(!out.raw) delete out.raw;
+    out.scales = out.quantity != null && out.scales !== false;
+    ["flag","optional","onHand"].forEach(function(k){ out[k] = !!out[k]; });
+    out.note = out.note || "";
+    out.group = out.group || "";
+    return out;
+  }
+
+  function saveRecipe(addToWeek){
+    if(!closeIngEditor()) return;
+    var d = draft;
+    if(!d.name.trim()){ showToast("Give the recipe a name"); document.getElementById("editName").focus(); return; }
+    if(!d.category){ showToast("Pick a main protein (or Other)"); document.getElementById("editCat").focus(); return; }
+    if(!d.ingredients.length){ showToast("Add at least one ingredient"); document.getElementById("addIng").focus(); return; }
+    var bad = d.ingredients.filter(function(g){ return !g.store; });
+    if(bad.length){ showToast("Pick a store for " + bad[0].name); return; }
+    var now = new Date().toISOString();
+    var who = (cloud.user && cloud.user.email) || "";
+    var base = d.isNew ? {
+      id: RT.newId(d.name, allRecipes()), aliases: [], source: "", servings: null, originalServings: null,
+      servingsText: "", exclusions: [], substitutions: [], notes: [], addedAt: now
+    } : Object.assign({}, d.orig);
+    var rec = Object.assign(base, {
+      name: d.name.trim(),
+      description: d.description.trim(),
+      category: d.category,
+      tags: d.tags.slice(),
+      sourceUrl: d.sourceUrl.trim(),
+      ingredients: d.ingredients.map(cleanIngredient),
+      updatedAt: now,
+      updatedBy: who
+    });
+    if(!rec.addedAt && d.isNew) rec.addedAt = now;
+    var from = d.from;
+    storeRecipe(rec).catch(function(e){
+      showToast("Couldn’t save to the shared library: " + (e && e.message ? e.message : "try again"));
+    });
+    if(addToWeek && !pickOf(rec.id)){ plan.picks.push({ id:rec.id, batch:1 }); savePlan(); }
+    clearDraft();
+    if(from === "pick") document.getElementById("recipeSearch").value = "";
+    else document.getElementById("libSearch").value = "";
+    go(from === "pick" ? "pick" : "recipes");
+    showToast(addToWeek ? "Saved and added to this week" : d.isNew ? "Saved " + rec.name : "Updated " + rec.name);
+  }
+
+  function deleteRecipe(){
+    var d = draft;
+    if(!window.confirm("Delete “" + d.name + "” from your recipes?")) return;
+    storeRecipe({ id:d.id, deleted:true, updatedAt:new Date().toISOString() }).catch(function(){
+      showToast("Couldn’t delete it from the shared library");
+    });
+    plan.picks = plan.picks.filter(function(p){ return p.id !== d.id; });
+    savePlan();
+    clearDraft();
+    go("recipes");
+    showToast("Deleted " + d.name);
+  }
+
+  /* Leave the add/edit screens, asking first if there's unsaved work. */
+  function leaveEditor(to){
+    if(view === "edit" && draft && (draft.dirty || ingOpen !== -1) &&
+       !window.confirm("Discard this recipe? Your changes won’t be saved.")) return false;
+    var from = draft ? draft.from : addFrom;
+    clearDraft();
+    go(to || (from === "home" ? "home" : from));
+    return true;
+  }
+
+  document.getElementById("recipesTile").addEventListener("click", function(){ document.getElementById("libSearch").value = ""; go("recipes"); });
+  document.getElementById("addRecipeTile").addEventListener("click", function(){ startAdd("home"); });
+  document.getElementById("libAdd").addEventListener("click", function(){ startAdd("recipes"); });
+  document.getElementById("pickAdd").addEventListener("click", function(){ startAdd("pick"); });
+  document.getElementById("pickAdd2").addEventListener("click", function(){ startAdd("pick"); });
+  document.getElementById("libSearch").addEventListener("input", function(){ if(library) renderRecipes(); });
+  document.getElementById("libDownload").addEventListener("click", downloadRecipes);
+  document.getElementById("addNext").addEventListener("click", addNext);
+  document.getElementById("addCancel").addEventListener("click", function(){ go(addFrom === "home" ? "home" : addFrom); });
+  document.getElementById("addIng").addEventListener("click", addIngredient);
+  document.getElementById("editSave").addEventListener("click", function(){ saveRecipe(false); });
+  document.getElementById("editSaveAdd").addEventListener("click", function(){ saveRecipe(true); });
+  document.getElementById("editDelete").addEventListener("click", deleteRecipe);
+  document.getElementById("editCancel").addEventListener("click", function(){ leaveEditor(); });
+  [["editName","name"],["editDesc","description"],["editLink","sourceUrl"]].forEach(function(p){
+    document.getElementById(p[0]).addEventListener("input", function(ev){
+      draft[p[1]] = ev.target.value;
+      touch();
+      if(p[1] !== "description") renderDup();
+    });
+  });
+  document.getElementById("editCat").addEventListener("change", function(ev){ draft.category = ev.target.value; touch(); });
 
   /* ---------- load ---------- */
 
