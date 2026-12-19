@@ -138,13 +138,54 @@
       /* a pasted page: the method starts here, so no more ingredients */
       if (/^(instructions|directions|method|steps|preparation|how to make( it)?)\b:?$/i.test(t)) { stop = true; return; }
       if (/:$/.test(t) && t.length < 40 && !/\d/.test(t)) { group = capital(t.replace(/:$/, "").trim()); return; }
-      if (/^(ingredients|for the .*)$/i.test(t)) { group = /^ingredients$/i.test(t) ? "" : capital(t); return; }
+      if (/^(ingredients|for the .*|to make the .*|to serve)$/i.test(t)) { group = /^ingredients$/i.test(t) ? "" : capital(t); return; }
       var p = parseLine(line);
       if (!p.name) return;
       p.group = group;
       out.push(p);
     });
     return out;
+  }
+
+  /* Text read from a photo of a recipe page -> { name, text }: the ingredient lines only (as
+     text for the person to check), and the title when one is easy to spot. Photo text is
+     messy, so this only trims what is clearly not an ingredient. */
+  /* a heading on its own line ("Method", "Directions:"), not "Preparation time: 10 min" */
+  var METHOD_HEAD = /^(instructions|directions|method|steps|preparation|procedure|how to make( it)?)\s*:?$/i;
+  var NOT_ING = /^(serves|servings|makes|yield|prep|cook|total|active|time|ready in|calories|per serving|page)\b|^notes?\s*:?$/i;
+  function fromScannedText(raw) {
+    var lines = String(raw || "").split(/\r?\n/).map(function (l) {
+      return l
+        .replace(/^\s*[«»°·•*©®]\s*/, "")              // bullets the reader turns into symbols
+        .replace(/^\s*[eo]\s+(?=[\d\u00bc-\u00be\u2150-\u215e])/, "")  // ...or into "e"/"o"
+        .replace(/(^|\s)[lI|](?=\/\d)/g, "$11")          // "l/2" -> "1/2"
+        .replace(/\s+/g, " ").trim();
+    }).filter(function (l) { return /[a-z]/i.test(l); });
+    /* a line the reader wrapped: "1 (28 oz) can tomatoes," + "preferably San Marzano" */
+    lines = lines.reduce(function (out, l) {
+      var prev = out[out.length - 1];
+      if (prev && (/(,| and| or)$/i.test(prev) || /^\(/.test(l))) out[out.length - 1] = prev + " " + l;
+      else out.push(l);
+      return out;
+    }, []);
+    var start = -1, end = lines.length, i;
+    for (i = 0; i < lines.length; i++) if (/^ingredients\b/i.test(lines[i])) { start = i; break; }
+    for (i = start + 1; i < lines.length; i++) if (METHOD_HEAD.test(lines[i])) { end = i; break; }
+    var name = "";
+    if (start > 0) {
+      for (i = 0; i < start && !name; i++) {
+        var t = lines[i];
+        if (t.length >= 3 && t.length <= 60 && !/^\d/.test(t) && !NOT_ING.test(t) && !METHOD_HEAD.test(t) && !/\.$/.test(t) && /[a-z]{3}/i.test(t)) name = capital(t.toLowerCase() === t || t.toUpperCase() === t ? t.toLowerCase() : t);
+      }
+    }
+    var keep = lines.slice(start + 1, end).filter(function (t) {
+      if (NOT_ING.test(t)) return false;
+      if (t.length > 90) return false;                                  // a sentence of the method
+      if (/\.$/.test(t) && t.split(" ").length > 10) return false;
+      if (/^\d+$/.test(t)) return false;                                // a page number
+      return true;
+    });
+    return { name: name, text: keep.join("\n") };
   }
 
   /* "https://site.com/recipes/easy-shakshuka-with-feta/" -> "Easy shakshuka with feta" */
@@ -342,6 +383,7 @@
     parseAmount: parseAmount,
     formatAmount: formatAmount,
     nameFromUrl: nameFromUrl,
+    fromScannedText: fromScannedText,
     newId: newId,
     findDuplicate: findDuplicate,
     storeForSection: storeForSection,

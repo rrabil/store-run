@@ -8,3 +8,8 @@ window.STORERUN_FIREBASE = {
   projectId: "store-run-f1bd7",
   appId: "1:891914467273:web:ac865dc5272e4cb860da18"
 };
+
+/* Reading recipes from photos. false: the free reader that runs on the phone itself (printed
+   text only; links are just saved). true: the AI reader in functions/, which also reads
+   handwriting and links. Turn it on only after following SETUP-READER.md. */
+window.STORERUN_AI_READER = false;

@@ -75,8 +75,18 @@ link and/or the ingredient list; the app splits each line into amount, unit and 
 an aisle with the same auto-suggest as the list, picks the store your library usually uses
 for that aisle, and flags pantry aisles (spices, oils and sauces, baking) as "check pantry".
 You check it all on the next screen, then save. From the meal picker, **Save and add to
-this week** also ticks the new recipe. Reading straight from a link or photo is planned
-next; for now the link is just saved with the recipe.
+this week** also ticks the new recipe.
+
+**Take or choose a photo** (up to 4 photos, for recipes that run across pages) reads the
+photo's text right on the phone, for free, and puts the ingredient lines in the paste box to
+check before **Next**. It works best on printed pages and screenshots; the first use downloads
+the reader (about 7 MB, from the jsDelivr CDN, pinned to one version), after which the browser
+keeps it. A link is saved with the recipe.
+
+An optional AI reader also reads handwriting and fills in recipes straight from links (recipe
+sites and Pinterest pins). It costs a little per use and needs a one-time setup: see
+[SETUP-READER.md](SETUP-READER.md). It lives in `functions/` and is deployed to Firebase, not
+to GitHub Pages, and is switched on with `STORERUN_AI_READER` in `js/firebase-config.js`.
 
 Where added and edited recipes are saved:
 

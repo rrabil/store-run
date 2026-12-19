@@ -188,7 +188,26 @@
     }, onError || function(){});
   }
 
+  /* Read a recipe from photos or a link with the readRecipe server helper (functions/index.js).
+     data: { photos: [{mimeType, data}] } or { url }. Resolves { name, description, ingredients[], sourceUrl }. */
+  var fnReady = null;
+  function readRecipe(data){
+    if(!user) return Promise.reject(new Error("Sign in to read photos and links."));
+    if(!fnReady){
+      fnReady = loadScript(SDK + "firebase-functions-compat.js");
+      fnReady.catch(function(){ fnReady = null; }); /* try again next time, e.g. after being offline */
+    }
+    return fnReady.then(function(){
+      var call = firebase.app().functions("us-east1").httpsCallable("readRecipe", { timeout: 90000 });
+      return call(data);
+    }).then(function(res){ return res.data; }, function(e){
+      if(e && e.code === "functions/not-found") e.message = "The recipe reader isn’t set up yet (see SETUP-READER.md). You can still paste the ingredients.";
+      throw e;
+    });
+  }
+
   window.StoreRunSync = {
+    readRecipe: readRecipe,
     saveRecipe: saveRecipe,
     clearRecipes: clearRecipes,
     watchRecipes: watchRecipes,

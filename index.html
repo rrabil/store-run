@@ -754,6 +754,17 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 .ing-ed .row-btns{display:flex;gap:8px}
 .ing-ed .row-btns .btn-primary{flex:1;justify-content:center}
 .add-ing{margin-top:10px}
+.reader{margin-top:16px}
+.reader-photo{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:2px 14px;align-items:center;width:100%;text-align:left;padding:18px;border-radius:14px;background:var(--accent);color:var(--ground);min-height:88px}
+.reader-photo svg{grid-row:1 / 3;width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.reader-photo b{font-family:"Fraunces",Georgia,serif;font-size:20px;font-weight:600}
+.reader-photo span{font-size:14px;opacity:.9}
+.reader-photo:disabled,.reader button:disabled{opacity:.5;cursor:default}
+.reader-status{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:var(--accent-soft);color:var(--ink-2);font-size:14.5px;display:flex;gap:10px;align-items:center}
+.reader-status.err{background:var(--flag-soft);color:var(--flag)}
+.reader-status.ok{background:var(--accent-soft);color:var(--ink)}
+.reader-status .spin{width:16px;height:16px;flex:none;border:2.5px solid var(--accent);border-right-color:transparent;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
 .form-card .field label{font-family:inherit;font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink-2)}
 #viewEdit .actionbar{flex-wrap:wrap}
 @media (max-width:480px){#viewEdit .actionbar #editSaveAdd{flex:1 1 100%;order:3;justify-content:center}}
@@ -885,18 +896,31 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   <div id="viewAdd" hidden>
     <div class="view-head">
       <h2>Add a recipe</h2>
-      <p>Paste what you have. You&rsquo;ll check everything on the next screen before it&rsquo;s saved.</p>
+      <p>Use a photo, a link, or paste the ingredients. You&rsquo;ll check everything on the next screen before it&rsquo;s saved.</p>
+    </div>
+    <div class="reader" id="readerBox">
+      <button type="button" class="reader-photo" id="photoBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <b>Take or choose a photo</b>
+        <span id="photoHint">A cookbook page, recipe card or screenshot. Up to 4 photos.</span>
+      </button>
+      <input type="file" id="photoInput" accept="image/*" multiple hidden>
+      <div class="form-card">
+        <div class="field">
+          <label for="addLink" id="addLinkLabel">Or a link to the recipe (saved with it)</label>
+          <div class="search-row">
+            <input type="url" id="addLink" inputmode="url" placeholder="Recipe website or Pinterest pin" autocomplete="off">
+            <button type="button" class="btn btn-primary" id="readLinkBtn" hidden>Read link</button>
+          </div>
+        </div>
+      </div>
+      <p class="reader-status" id="readerStatus" role="status" aria-live="polite" hidden></p>
     </div>
     <div class="form-card">
       <div class="field">
-        <label for="addLink">Link to the recipe <span class="opt">(optional)</span></label>
-        <input type="url" id="addLink" inputmode="url" placeholder="Recipe website or Pinterest pin" autocomplete="off">
+        <label for="addText">Or paste the ingredients</label>
+        <textarea id="addText" rows="7" placeholder="One per line"></textarea>
       </div>
-      <div class="field">
-        <label for="addText">Ingredients <span class="opt">(optional)</span></label>
-        <textarea id="addText" rows="8" placeholder="Paste the ingredient list, one per line"></textarea>
-      </div>
-      <p class="muted-text">Reading a recipe straight from a link or a photo is coming next. For now, copy the ingredient list from the page and paste it here; the link is saved so you can open the original later.</p>
     </div>
     <div class="actionbar">
       <button type="button" class="btn btn-quiet" id="addCancel">Cancel</button>
@@ -2165,7 +2189,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     if(name === "pick") enterPick();
     if(name === "staples") enterStaples();
     if(name === "recipes") enterRecipes();
-    if(name === "add" && !document.getElementById("addText").value) document.getElementById("addLink").focus();
+    if(name === "add" && !document.getElementById("addText").value && window.matchMedia && matchMedia("(pointer:fine)").matches) document.getElementById("addLink").focus();   // not on phones: the keyboard would cover the photo button
     if(name === "edit") enterEdit();
     window.scrollTo(0, 0);
   }
@@ -2639,13 +2663,16 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 
   /* ----- Add a recipe: link and/or pasted ingredients ----- */
 
-  var addFrom = "recipes", addName = "";
+  var addFrom = "recipes", addName = "", photoName = "";
 
   function startAdd(from, name){
     addFrom = from || "recipes";
     addName = name || "";
+    photoName = "";
+    stopReading();
     document.getElementById("addLink").value = "";
     document.getElementById("addText").value = "";
+    readerState("");
     loadLibrary().then(function(){ go("add"); }).catch(function(){ showToast("Couldn’t load your recipes"); });
   }
 
@@ -2653,10 +2680,233 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     return (library && library.routing && library.routing.storeOrder) || STORES;
   }
 
-  function addNext(){
-    var link = document.getElementById("addLink").value.trim();
-    var text = document.getElementById("addText").value;
+  function cleanLink(link){
+    link = String(link || "").trim();
     if(link && !/^https?:\/\//i.test(link)) link = /^[a-z][a-z0-9+.-]*:/i.test(link) ? "" : "https://" + link;
+    return link;
+  }
+
+  function addNext(){
+    buildDraft({
+      link: cleanLink(document.getElementById("addLink").value),
+      text: document.getElementById("addText").value,
+      name: photoName
+    });
+  }
+
+  /* ----- reading a photo or link -----
+     Two readers. The free one (default) reads the photo's text on this phone or computer and
+     puts the ingredient lines in the paste box to check. The AI one (functions/, see
+     SETUP-READER.md) also reads handwriting and links; it is used once
+     window.STORERUN_AI_READER is true in js/firebase-config.js. */
+
+  var AI_READER = !!window.STORERUN_AI_READER;
+  var reading = false;
+  var OCR_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+  var OCR_SRI = "sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM";
+  var ocrReady = null;
+  var readRun = 0;      // bumped when the Add screen restarts, so an old read is dropped
+  var ocrWorker = null;
+
+  function readerState(msg, kind){
+    var st = document.getElementById("readerStatus");
+    st.hidden = !msg;
+    st.className = "reader-status" + (kind === "err" ? " err" : kind === "ok" ? " ok" : "");
+    st.innerHTML = "";
+    if(kind === "busy") st.appendChild(el("span","spin"));
+    if(msg) st.appendChild(el("span", null, msg));
+    ["photoBtn","readLinkBtn","addNext"].forEach(function(id){ document.getElementById(id).disabled = kind === "busy"; });
+  }
+
+  function readerReady(){
+    if(!AI_READER) return true;
+    if(!StoreRunSync.enabled){ readerState("Reading photos and links needs shared lists set up (see SETUP-SYNC.md). You can still paste the ingredients.", "err"); return false; }
+    if(!cloud.user){ readerState("Sign in on the home screen to read photos and links. You can still paste the ingredients.", "err"); return false; }
+    return true;
+  }
+
+  /* A photo drawn onto a canvas no bigger than max pixels on its long side, or null when this
+     browser can't open the file (e.g. an iPhone HEIC photo on a PC). */
+  function loadPhoto(file, max){
+    return new Promise(function(resolve){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement("canvas");
+        c.width = Math.round(w * k); c.height = Math.round(h * k);
+        var g = c.getContext("2d");
+        g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);   // see-through screenshots stay readable
+        g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); resolve(null); };
+      img.src = url;
+    });
+  }
+
+  /* Run fn on each item in turn (one big photo at a time is kinder to a phone's memory). */
+  function inTurn(items, fn){
+    var out = [];
+    return items.reduce(function(p, item, i){
+      return p.then(function(){ return fn(item, i); }).then(function(r){ out.push(r); });
+    }, Promise.resolve()).then(function(){ return out; });
+  }
+
+  /* For the AI reader: shrink each photo before sending (faster on a phone connection). */
+  function photoForAi(file){
+    return loadPhoto(file, 2000).then(function(c){
+      if(c){
+        var data = c.toDataURL("image/jpeg", 0.85).split(",")[1];
+        c.width = c.height = 0;
+        return { mimeType:"image/jpeg", data:data };
+      }
+      return new Promise(function(resolve){   // send a format this browser can't draw as it is
+        var r = new FileReader();
+        r.onload = function(){ resolve({ mimeType:file.type || "image/heic", data:String(r.result).split(",")[1] }); };
+        r.onerror = function(){ resolve(null); };
+        r.readAsDataURL(file);
+      });
+    });
+  }
+
+  function readerError(e){
+    var msg = (e && e.message) || "";
+    if(e && e.code === "functions/not-found" && /function/i.test(msg)) msg = "";
+    readerState((msg && !/^internal$/i.test(msg) ? msg : "Couldn’t read that recipe. Try again, or paste the ingredients.") , "err");
+  }
+
+  function useReading(r, link){
+    buildDraft({
+      link: r.sourceUrl || link || "",
+      text: (r.ingredients || []).join("\n"),
+      name: r.name || "",
+      description: r.description || "",
+      how: link ? "read-link" : "read-photo"
+    });
+  }
+
+  function readPhotos(files){
+    files = Array.prototype.slice.call(files || [], 0, 4);
+    if(!files.length || reading || !readerReady()) return;
+    if(!AI_READER){ readPhotosHere(files); return; }
+    reading = true;
+    readerState("Reading " + (files.length === 1 ? "your photo" : files.length + " photos") + "…", "busy");
+    inTurn(files, photoForAi).then(function(photos){
+      photos = photos.filter(Boolean);
+      if(!photos.length) throw new Error("Couldn’t open that photo. Try a screenshot of it.");
+      return StoreRunSync.readRecipe({ photos:photos });
+    }).then(function(r){
+      reading = false; readerState("");
+      useReading(r, "");
+    }).catch(function(e){ reading = false; readerError(e); });
+  }
+
+  /* ----- the free reader: text recognition that runs in the browser ----- */
+
+  function loadOcr(){
+    if(window.Tesseract) return Promise.resolve();
+    if(!ocrReady){
+      ocrReady = new Promise(function(resolve, reject){
+        var sc = document.createElement("script");
+        sc.src = OCR_URL; sc.integrity = OCR_SRI; sc.crossOrigin = "anonymous";
+        sc.onload = function(){ resolve(); };
+        sc.onerror = function(){ reject(new Error("Couldn’t load the photo reader. Check you’re online, then try again.")); };
+        document.head.appendChild(sc);
+      });
+      ocrReady.catch(function(){ ocrReady = null; });
+    }
+    return ocrReady;
+  }
+
+  function stopReading(){
+    readRun++;
+    reading = false;
+    if(ocrWorker){ ocrWorker.terminate().catch(function(){}); ocrWorker = null; }
+  }
+
+  function readPhotosHere(files){
+    reading = true;
+    var run = ++readRun, at = 0, n = files.length;
+    var live = function(){ return run === readRun; };
+    var label = function(){ return n === 1 ? "Reading your photo" : "Reading photo " + (at + 1) + " of " + n; };
+    readerState("Getting the photo reader ready…", "busy");
+    loadOcr().then(function(){
+      if(!live()) throw null;
+      return Tesseract.createWorker("eng", 1, {
+        logger: function(m){
+          if(!live()) return;
+          if(m.status === "recognizing text") readerState(label() + "… " + Math.round((m.progress || 0) * 100) + "%", "busy");
+          else readerState("Getting the photo reader ready (slower the first time)…", "busy");
+        }
+      });
+    }).then(function(w){
+      if(!live()){ w.terminate().catch(function(){}); throw null; }
+      ocrWorker = w;
+      return inTurn(files, function(file, i){
+        if(!live()) throw null;
+        at = i;
+        var canvas = null;
+        return loadPhoto(file, 2600).then(function(c){
+          if(!c) throw new Error("This browser can’t open that photo. Try a screenshot of it, or use your phone.");
+          canvas = c;
+          readerState(label() + "…", "busy");
+          return w.recognize(c);
+        }).then(function(res){
+          canvas.width = canvas.height = 0;   // hand the memory back straight away (matters on iPhones)
+          return (res && res.data && res.data.text) || "";
+        });
+      });
+    }).then(function(texts){
+      if(!live()) return;
+      var raw = texts.join("\n");
+      var got = RT.fromScannedText(raw);
+      var box = document.getElementById("addText");
+      var text = got.text, msg = "Here’s what I read from the photo. Check it against the photo, fix anything that looks off, then tap Next.";
+      if(!text){
+        text = raw.split(/\r?\n/).map(function(l){ return l.trim(); }).filter(function(l){ return /[a-z]/i.test(l); }).join("\n");
+        msg = "I couldn’t tell which lines are ingredients, so here’s everything I read. Delete the rest, then tap Next.";
+      }
+      if(!text) throw new Error("Couldn’t find any words in that photo. Try a closer, straight-on photo in good light.");
+      box.value = (box.value.trim() ? box.value.trim() + "\n" : "") + text;
+      if(got.name && !photoName) photoName = got.name;
+      reading = false;
+      readerState(msg, "ok");
+      box.focus();
+      box.scrollIntoView({ block:"center", behavior:"smooth" });
+    }).catch(function(e){
+      if(!live() || e === null) return;
+      reading = false;
+      readerState((e && e.message) || "Couldn’t read that photo. Try again, or type the ingredients.", "err");
+    }).then(function(){
+      if(live() && ocrWorker){ ocrWorker.terminate().catch(function(){}); ocrWorker = null; }
+    });
+  }
+
+  function setUpReader(){
+    if(!AI_READER) return;
+    document.getElementById("readLinkBtn").hidden = false;
+    document.getElementById("addLinkLabel").textContent = "Or a link to the recipe";
+    document.getElementById("photoHint").textContent = "A cookbook page, recipe card, screenshot or handwritten list. Up to 4 photos.";
+  }
+
+  function readLink(){
+    var link = cleanLink(document.getElementById("addLink").value);
+    if(!link){ readerState("Paste a link first.", "err"); document.getElementById("addLink").focus(); return; }
+    if(!AI_READER || reading || !readerReady()) return;
+    reading = true;
+    readerState("Reading the recipe from that page…", "busy");
+    StoreRunSync.readRecipe({ url:link }).then(function(r){
+      reading = false; readerState("");
+      useReading(r, link);
+    }).catch(function(e){ reading = false; readerError(e); });
+  }
+
+  /* opts: { link, text, name, description, how } */
+  function buildDraft(opts){
+    var link = opts.link || "";
+    var text = opts.text || "";
     var lines = RT.parseText(text);
     var recipes = allRecipes();
     var ings = lines.map(function(p){
@@ -2665,11 +2915,12 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         recipes: recipes, storeOrder: storeOrder()
       });
     });
-    var how = lines.length ? "text" : link ? "link" : "scratch";
+    var how = opts.how || (lines.length ? "text" : link ? "link" : "scratch");
+    var name = opts.name || (addName ? addName.charAt(0).toUpperCase() + addName.slice(1) : link ? RT.nameFromUrl(link) : "");
     draft = {
       isNew: true, from: addFrom, how: how, id: null, orig: null,
-      name: addName ? addName.charAt(0).toUpperCase() + addName.slice(1) : link ? RT.nameFromUrl(link) : "",
-      description: "", tags: [],
+      name: name,
+      description: opts.description || "", tags: [],
       category: RT.guessCategory(ings.map(function(g){ return g.name; }), library.recipes.categories),
       ingredients: ings, sourceUrl: link, dirty: !!(link || lines.length || addName)
     };
@@ -2720,6 +2971,8 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     document.getElementById("editTitle").textContent = d.isNew ? "Check and save" : "Edit recipe";
     document.getElementById("editIntro").textContent = {
       text: "Filled in from your pasted ingredients. Check the highlighted lines, then save.",
+      "read-photo": "Read from your photo. Check every line against the photo (handwriting can trip it up), then save.",
+      "read-link": "Read from the recipe page. Check the highlighted lines, then save.",
       link: "The link is saved. Add the ingredients below, or go back and paste them.",
       scratch: "Fill in the name, main protein and ingredients, then save.",
       edit: "Change anything, then save."
@@ -3035,6 +3288,18 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   document.getElementById("libSearch").addEventListener("input", function(){ if(library) renderRecipes(); });
   document.getElementById("libDownload").addEventListener("click", downloadRecipes);
   document.getElementById("addNext").addEventListener("click", addNext);
+  document.getElementById("photoBtn").addEventListener("click", function(){
+    if(readerReady()) document.getElementById("photoInput").click();
+  });
+  document.getElementById("photoInput").addEventListener("change", function(ev){
+    readPhotos(ev.target.files);
+    ev.target.value = "";
+  });
+  document.getElementById("readLinkBtn").addEventListener("click", readLink);
+  setUpReader();
+  document.getElementById("addLink").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); if(AI_READER) readLink(); else document.getElementById("addText").focus(); }
+  });
   document.getElementById("addCancel").addEventListener("click", function(){ go(addFrom === "home" ? "home" : addFrom); });
   document.getElementById("addIng").addEventListener("click", addIngredient);
   document.getElementById("editSave").addEventListener("click", function(){ saveRecipe(false); });
