@@ -1,11 +1,12 @@
 /* Store Run service worker: lets the app open offline (e.g. in a store with no signal).
    Same-origin GETs go network-first, so a deploy shows up on the next open; the cache is
    only the fallback. Firebase and font requests are cross-origin and are left alone. */
-var CACHE = "storerun-shell-v1";
+var CACHE = "storerun-shell-v2";
 var SHELL = [
   "./",
   "index.html",
   "js/list-engine.js",
+  "js/aisle-suggest.js",
   "js/sync.js",
   "js/firebase-config.js",
   "manifest.webmanifest",
