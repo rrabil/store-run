@@ -901,9 +901,18 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     try { return JSON.parse(localStorage.getItem(AISLES_KEY) || "{}") || {}; } catch(e){ return {}; }
   }
 
+  function storeAisles(mem){
+    try { localStorage.setItem(AISLES_KEY, JSON.stringify(mem)); } catch(e){}
+  }
+
   function rememberAisle(name, section){
     var mem = StoreRunAisles.remember(learnedAisles(), name, section);
-    try { localStorage.setItem(AISLES_KEY, JSON.stringify(mem)); } catch(e){}
+    storeAisles(mem);
+    /* share it with every signed-in device (see aisleSyncWatch) */
+    if(typeof cloud !== "undefined" && cloud.user){
+      var k = StoreRunAisles.key(name);
+      StoreRunSync.saveAisle(k, mem.hasOwnProperty(k) ? mem[k] : null).catch(function(){});
+    }
   }
 
   function suggestAisle(name){
@@ -1628,6 +1637,28 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     });
   }
 
+  /* Aisle corrections sync: on sign-in, send up anything this device learned while
+     signed out, then keep this browser's copy matching the shared one. */
+  var aisleUnsub = null;
+  function aisleSyncWatch(){
+    if(aisleUnsub){ aisleUnsub(); aisleUnsub = null; }
+    if(!cloud.user) return;
+    var first = true;
+    aisleUnsub = StoreRunSync.watchAisles(function(remote){
+      if(first){
+        first = false;
+        var local = learnedAisles();
+        Object.keys(local).forEach(function(k){
+          if(!remote.hasOwnProperty(k)){
+            remote[k] = local[k];
+            StoreRunSync.saveAisle(k, local[k]).catch(function(){});
+          }
+        });
+      }
+      storeAisles(remote);
+    });
+  }
+
   function cloudInit(){
     renderCloudCard();
     if(!StoreRunSync.enabled) return;
@@ -1638,6 +1669,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         watchRecents();
         cloudWatch();
         reloadLibrary();
+        aisleSyncWatch();
       });
     }).catch(function(){
       setSync("local", "Offline: saved to browser");

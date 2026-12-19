@@ -128,7 +128,33 @@
       });
   }
 
+  /* Aisle corrections ("wonton wrapper" -> "ASIAN PANTRY"), shared by everyone signed in.
+     One document, library/aisleMemory, with a map of item key -> section. Each change is
+     merged in by key, so two phones teaching it different items never overwrite each other.
+     It sits under "library", so the existing Firestore rules already cover it. */
+  function aisleRef(){ return db.collection("library").doc("aisleMemory"); }
+
+  /* section null removes the correction. */
+  function saveAisle(key, section){
+    var entry = {};
+    entry[key] = section == null ? firebase.firestore.FieldValue.delete() : section;
+    return aisleRef().set({
+      map: entry,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedBy: (user && user.email) || ""
+    }, { merge: true });
+  }
+
+  /* cb(map) on every change; map is {} before anything has been saved. */
+  function watchAisles(cb, onError){
+    return aisleRef().onSnapshot(function(snap){
+      cb((snap.exists && snap.data().map) || {});
+    }, onError || function(){});
+  }
+
   window.StoreRunSync = {
+    saveAisle: saveAisle,
+    watchAisles: watchAisles,
     saveLibrary: saveLibrary,
     loadLibrary: loadLibrary,
     enabled: enabled,

@@ -71,6 +71,11 @@ wrong: when you save, the app remembers your pick for that item name (in this br
 localStorage, key `storerun_aisleMemory`) and suggests it next time. The keyword list lives
 in `js/aisle-suggest.js`.
 
+With shared lists set up and signed in, corrections also sync: they're saved to the
+Firestore document `library/aisleMemory`, so what you teach the app on one device shows up
+on the other (and for the second person). Corrections made while signed out are sent up the
+next time you sign in. No Firestore rules change is needed; `library/` is already covered.
+
 Tests: `node tests/engine.test.js` and `node tests/aisle-suggest.test.js`, or open
 `tests/index.html` from the local server.
 Data check: `python scripts/check_data.py`.
