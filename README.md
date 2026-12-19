@@ -188,3 +188,10 @@ bundle install
 bundle exec jekyll serve
 ```
 Then open http://localhost:4000/.
+
+## License
+
+© 2026 Richard Rabil. All rights reserved.
+
+This code is shared publicly for viewing only. No permission is granted to copy, modify,
+distribute, or run it.
