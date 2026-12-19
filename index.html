@@ -1730,6 +1730,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     if(!cloud.user){ renderCloudCard(); return; }
     cloud.unsubRecent = StoreRunSync.watchRecent(function(list){
       cloud.recents = list;
+      followNewestShared();
       renderCloudCard();
     }, function(e){
       cloud.error = e && e.code === "permission-denied"
@@ -1737,6 +1738,26 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         : "Couldn’t load shared lists.";
       renderCloudCard();
     });
+  }
+
+  /* When a newer list was started on another device, make it this device's current list,
+     so "Continue this week" here picks it up. Never replaces local work that isn't shared yet,
+     and never switches while you're looking at a list. */
+  function followNewestShared(){
+    var newest = cloud.recents[0];
+    if(!newest || !newest.data || newest.data.finishedAt) return;
+    if(!state || state.listId === newest.id || view === "review") return;
+    var mine = -1;
+    cloud.recents.forEach(function(r, i){ if(mine === -1 && r.id === state.listId) mine = i; });
+    var localOnly = mine === -1 && listInProgress() === "review";
+    if(localOnly) return;
+    state = normalize(Object.assign({}, newest.data, { listId:newest.id, sample:false }));
+    editingId = null;
+    render();
+    renderWeek();
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch(e){}
+    cloudWatch();
+    if(view === "home") renderHome();
   }
 
   function openShared(r){
