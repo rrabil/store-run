@@ -51,7 +51,8 @@ config), `firestore.rules` (who may read/write).
 
 ## The flow
 
-1. **Home** describes the app and starts a new week (or continues the saved one).
+1. **Home** has two main actions: **Recipes** (browse, add and edit your recipes) and
+   **Make a list** (which reads **Continue this week** while a list is in progress).
 2. **Meals** is the recipe picker: tap recipes, and halve or double a batch.
 3. **Staples** asks the few questions that change week to week (is it an "on" week for the
    every-other-week bread, is the seasonal item in season).
@@ -62,6 +63,32 @@ the fictional starter library in `data/library/`, and labels it "Sample recipes"
 your own recipes (kept in the gitignored `private/data/`), open the app from the local
 server with `?library=private/data`, for example `http://localhost:8420/?library=private/data`.
 The format is explained in [data/library/README.md](data/library/README.md).
+
+## Adding and editing recipes
+
+Open **Recipes** from the home screen to see every recipe, grouped by main protein (with
+**Other** for recipes that have none) and A to Z within each group. Tap one to edit it.
+
+**+ Add recipe** is on the home screen, on the Recipes page, and in the meal picker (as
+**+ New recipe**, and as **Add "…" as a new recipe** when a search finds nothing). Paste a
+link and/or the ingredient list; the app splits each line into amount, unit and item, picks
+an aisle with the same auto-suggest as the list, picks the store your library usually uses
+for that aisle, and flags pantry aisles (spices, oils and sauces, baking) as "check pantry".
+You check it all on the next screen, then save. From the meal picker, **Save and add to
+this week** also ticks the new recipe. Reading straight from a link or photo is planned
+next; for now the link is just saved with the recipe.
+
+Where added and edited recipes are saved:
+
+- **Signed in, with your recipes uploaded:** each one is a Firestore document
+  `library/recipe-<id>`, laid over the uploaded `recipes.json` (same id replaces it), so both
+  phones see it straight away. The existing `library/` rule covers these; no rules change.
+- **Otherwise:** in this browser's localStorage (`storerun_recipeEdits:<library folder>`).
+
+**Download my recipes** (bottom of the Recipes page) saves the full, merged `recipes.json`,
+in the format in [data/library/README.md](data/library/README.md). Save it over
+`private/data/recipes.json` to keep the files on your computer up to date. The parsing logic
+is in `js/recipe-tools.js`.
 
 ## Aisle auto-suggest
 
@@ -76,7 +103,8 @@ Firestore document `library/aisleMemory`, so what you teach the app on one devic
 on the other (and for the second person). Corrections made while signed out are sent up the
 next time you sign in. No Firestore rules change is needed; `library/` is already covered.
 
-Tests: `node tests/engine.test.js` and `node tests/aisle-suggest.test.js`, or open
+Tests: `node tests/engine.test.js`, `node tests/aisle-suggest.test.js` and
+`node tests/recipe-tools.test.js`, or open
 `tests/index.html` from the local server.
 Data check: `python scripts/check_data.py`.
 

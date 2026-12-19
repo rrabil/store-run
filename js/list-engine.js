@@ -338,6 +338,7 @@
     thanksgiving: thanksgiving,
     inSeason: inSeason,
     weekTitle: weekTitle,
-    fmtNum: fmtNum
+    fmtNum: fmtNum,
+    unitLabel: unitLabel
   };
 });

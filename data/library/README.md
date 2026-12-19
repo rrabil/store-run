@@ -24,7 +24,7 @@ python scripts/check_data.py private/data       # one specific folder
 ```json
 {
   "version": 1,
-  "categories": ["Chicken", "Turkey", "Beef & lamb", "Pork", "Fish & seafood", "Vegetarian"],
+  "categories": ["Chicken", "Turkey", "Beef & lamb", "Pork", "Fish & seafood", "Vegetarian", "Other"],
   "recipes": [ { ...one recipe... } ]
 }
 ```
@@ -36,7 +36,7 @@ python scripts/check_data.py private/data       # one specific folder
 | `id` | Short unique name made of lowercase words and hyphens |
 | `name` | Display name |
 | `aliases` | Other names it goes by (for search) |
-| `category` | One of the `categories` above (grouped by main protein for now) |
+| `category` | One of the `categories` above (grouped by main protein; `Other` when there is none or it doesn't apply) |
 | `source` | Where it came from (cookbook, site), or empty |
 | `servings` | The batch size the quantities below are for, or `null` if not stated |
 | `originalServings` | What the source recipe makes before scaling, or `null` |
@@ -45,6 +45,10 @@ python scripts/check_data.py private/data       # one specific folder
 | `substitutions` | Swaps, as `{ "from": "...", "to": "..." }` |
 | `notes` | Anything else worth remembering |
 | `ingredients` | The shopping lines (below) |
+| `description` | Optional. A sentence or two in your own words, shown on the Recipes page |
+| `sourceUrl` | Optional. Link to the original recipe (`source` stays the site or cookbook name) |
+| `tags` | Optional. Short lowercase labels such as `weeknight`, `slow cooker`, `make-ahead` |
+| `addedAt`, `updatedAt`, `updatedBy` | Optional. Set by the app when a recipe is added or edited there |
 
 ### One ingredient
 
@@ -62,6 +66,7 @@ python scripts/check_data.py private/data       # one specific folder
 | `onHand` | `true` = kept on hand, left off the list |
 | `note` | Short note shown with the item |
 | `group` | The recipe's own heading for this ingredient ("Sauce", "Marinade"), or empty |
+| `raw` | Optional. The line exactly as the source recipe wrote it, kept by the app's Add recipe screen |
 
 Notes on the numbers:
 

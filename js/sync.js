@@ -152,7 +152,46 @@
     }, onError || function(){});
   }
 
+  /* Recipes added or edited in the app: one document per recipe, "library/recipe-<id>",
+     holding the recipe as JSON. They are laid over the uploaded recipes.json (same id
+     replaces it; deleted:true removes it). One document each means two people editing
+     different recipes never overwrite each other. Under "library", so the existing
+     Firestore rules already cover them. */
+  function saveRecipe(r){
+    return db.collection("library").doc("recipe-" + r.id).set({
+      kind: "recipe",
+      id: r.id,
+      deleted: !!r.deleted,
+      json: JSON.stringify(r),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedBy: (user && user.email) || ""
+    });
+  }
+
+  /* Remove every in-app recipe document (after a fresh recipes.json upload replaces them). */
+  function clearRecipes(){
+    return db.collection("library").where("kind", "==", "recipe").get().then(function(q){
+      var batch = db.batch();
+      q.docs.forEach(function(d){ batch.delete(d.ref); });
+      return q.docs.length ? batch.commit() : null;
+    });
+  }
+
+  /* cb({id: recipe}) on every change. */
+  function watchRecipes(cb, onError){
+    return db.collection("library").where("kind", "==", "recipe").onSnapshot(function(q){
+      var map = {};
+      q.docs.forEach(function(d){
+        try { var r = JSON.parse(d.data().json); if(r && r.id) map[r.id] = r; } catch(e){}
+      });
+      cb(map);
+    }, onError || function(){});
+  }
+
   window.StoreRunSync = {
+    saveRecipe: saveRecipe,
+    clearRecipes: clearRecipes,
+    watchRecipes: watchRecipes,
     saveAisle: saveAisle,
     watchAisles: watchAisles,
     saveLibrary: saveLibrary,
