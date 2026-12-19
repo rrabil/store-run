@@ -426,7 +426,8 @@ button{
   text-transform:uppercase;
   color:var(--muted);
 }
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field-hint{font-size:12px;color:var(--muted);min-height:1em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
 input[type="text"],select{
   font:inherit;
   font-size:14.5px;
@@ -833,6 +834,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 <div class="toast" id="toast"></div>
 
 <script src="js/list-engine.js"></script>
+<script src="js/aisle-suggest.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/sync.js"></script>
 <script>
@@ -848,6 +850,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   var STATE_KEY = "storerun_state";
   var SECTIONS_KEY = "storerun_customSections";
   var HIDEDONE_KEY = "storerun_hideDone";
+  var AISLES_KEY = "storerun_aisleMemory";   /* item name -> section the shopper chose */
 
   var state = null;
   var editingId = null;      // item id, or "new:<store>", or null
@@ -894,6 +897,19 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     }
   }
 
+  function learnedAisles(){
+    try { return JSON.parse(localStorage.getItem(AISLES_KEY) || "{}") || {}; } catch(e){ return {}; }
+  }
+
+  function rememberAisle(name, section){
+    var mem = StoreRunAisles.remember(learnedAisles(), name, section);
+    try { localStorage.setItem(AISLES_KEY, JSON.stringify(mem)); } catch(e){}
+  }
+
+  function suggestAisle(name){
+    return StoreRunAisles.suggest(name, learnedAisles(), allSections());
+  }
+
   function allSections(){
     var seen = DEFAULT_SECTIONS.slice();
     customSections().forEach(function(s){ if(seen.indexOf(s) === -1) seen.push(s); });
@@ -933,14 +949,6 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         return { section:sec, items:g.map[sec] };
       })};
     });
-  }
-
-  function sectionsFor(store){
-    var seen = [];
-    state.items.forEach(function(it){
-      if(it.store === store && it.section && seen.indexOf(it.section) === -1) seen.push(it.section);
-    });
-    return seen;
   }
 
   function el(tag, cls, text){
@@ -1095,13 +1103,53 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
           var o2 = document.createElement("option");
           o2.value = name; o2.textContent = name; o2.selected = true;
           secSel.insertBefore(o2, addOpt);
+          secSel.dispatchEvent(new Event("change"));
         } else {
-          secSel.value = it.section || allSections()[0];
+          secSel.value = lastSec || it.section || "OTHER";
         }
       }
     });
     fsec.appendChild(lsec); fsec.appendChild(secSel);
+    var secHint = el("div","field-hint");
+    secHint.setAttribute("aria-live","polite");
+    fsec.appendChild(secHint);
     pair2.appendChild(fsec);
+
+    /* Aisle auto-suggest: while the shopper types a new item's name, pick the
+       section for them, until they choose one themselves. A section they pick by
+       hand is remembered for that item name on Save. */
+    var secTouched = false;
+    var lastSec = secSel.value;
+    var nameInp = box.querySelector('[data-key="name"]');
+    function setSection(sec){
+      if(!secSel.querySelector('option[value="' + sec.replace(/"/g,'\\"') + '"]')){
+        var o3 = document.createElement("option");
+        o3.value = sec; o3.textContent = sec;
+        secSel.insertBefore(o3, addOpt);
+      }
+      secSel.value = sec;
+      lastSec = sec;
+    }
+    function applySuggestion(){
+      if(secTouched) return;
+      var name = nameInp.value.trim();
+      var sug = suggestAisle(name);
+      setSection(sug.section);
+      secHint.textContent = !name ? "" :
+        sug.source === "learned" ? "Remembered from last time" :
+        sug.source === "built-in" ? "Suggested from the name" :
+        "Not sure, so Other. Pick one and it’ll be remembered.";
+    }
+    if(isNew){
+      nameInp.addEventListener("input", applySuggestion);
+      applySuggestion();
+    }
+    secSel.addEventListener("change", function(){
+      if(secSel.value === ADD_NEW || secSel.value === lastSec) return;
+      lastSec = secSel.value;
+      secTouched = true;
+      secHint.textContent = nameInp.value.trim() ? "Will remember this for next time" : "";
+    });
     box.appendChild(pair2);
 
     var cl = el("label","check-line");
@@ -1138,6 +1186,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
       });
       if(!vals.name){ box.querySelector('[data-key="name"]').focus(); return; }
       if(!vals.section || vals.section === ADD_NEW) vals.section = "OTHER";
+      if(secTouched) rememberAisle(vals.name, vals.section);
       commit(it, vals);
     });
 
@@ -1183,7 +1232,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     if(editingId === addKey){
       addWrap.appendChild(renderEditor({
         id:null, name:"", qty:"", note:"", store:group.store,
-        section: sectionsFor(group.store)[0] || "", flag:false, include:true
+        section: "OTHER", flag:false, include:true
       }));
     } else {
       var add = el("button","add-row","+  Add an item to " + group.store);

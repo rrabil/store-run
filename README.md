@@ -63,7 +63,16 @@ your own recipes (kept in the gitignored `private/data/`), open the app from the
 server with `?library=private/data`, for example `http://localhost:8420/?library=private/data`.
 The format is explained in [data/library/README.md](data/library/README.md).
 
-Tests: `node tests/engine.test.js`, or open `tests/index.html` from the local server.
+## Aisle auto-suggest
+
+When you add an item, the app picks its aisle/section from the name as you type ("bananas"
+goes to PRODUCE, "milk" to DAIRY & EGGS). If it can't tell, it picks OTHER. Change it if it's
+wrong: when you save, the app remembers your pick for that item name (in this browser's
+localStorage, key `storerun_aisleMemory`) and suggests it next time. The keyword list lives
+in `js/aisle-suggest.js`.
+
+Tests: `node tests/engine.test.js` and `node tests/aisle-suggest.test.js`, or open
+`tests/index.html` from the local server.
 Data check: `python scripts/check_data.py`.
 
 ## Opening this week's list fast
