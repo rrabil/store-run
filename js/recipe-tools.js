@@ -75,7 +75,7 @@
   function parseLine(text) {
     var raw = String(text == null ? "" : text).trim();
     var s = cleanLine(raw);
-    var out = { quantity: null, quantityMax: null, unit: null, name: "", note: "", raw: raw };
+    var out = { quantity: null, quantityMax: null, unit: null, name: "", note: "", optional: false, raw: raw };
     var m = s.match(QTY_RE);
     if (m) {
       var a = toNumber(m[1]), b = m[2] ? toNumber(m[2]) : null;
@@ -89,32 +89,54 @@
     var size = "";
     var sm = s.match(/^\(([^)]*)\)\s*/);
     if (sm && out.quantity != null) { size = sm[1].trim(); s = s.slice(sm[0].length); }
-    var um = s.match(/^([a-zA-Z]+)\.?(?=\s|$)\s*/);
-    if (um && out.quantity != null && UNITS.hasOwnProperty(um[1].toLowerCase())) {
-      var u = um[1].toLowerCase();
+    /* "1 14-ounce can coconut milk": a size before the unit */
+    var pre = s.match(/^(\d+(?:\.\d+)?)[- ](ounce|oz|pound|lb|gram|g)\b\.?\s*/i);
+    if (pre && out.quantity != null && !size) { size = pre[1] + " " + (UNITS[pre[2].toLowerCase()] || pre[2]); s = s.slice(pre[0].length); }
+    var um = s.match(/^([a-zA-Z]+)\.?(?=\s|$|\()\s*/);
+    if (um && out.quantity != null) {
+      var w = um[1], u = w === "T" ? "tbsp" : w === "t" ? "tsp" : UNITS[w.toLowerCase()];
       /* a lone "c" or "l" is only a unit when something follows it */
-      if (!((u === "c" || u === "l") && !s.slice(um[0].length))) {
-        out.unit = UNITS[u];
+      if (u && !((w.toLowerCase() === "c" || w.toLowerCase() === "l") && !s.slice(um[0].length))) {
+        out.unit = u;
         s = s.slice(um[0].length);
+        /* "1 cup (240 ml) broth", "2 cans (14.5 oz each) tomatoes" */
+        var after = s.match(/^\(([^)]*)\)\s*/);
+        if (after) { if (!size) size = after[1].replace(/\s+each$/i, "").trim(); s = s.slice(after[0].length); }
       }
     }
+    if (out.quantity == null) {
+      /* "Juice of 1 lime", "Pinch of salt" */
+      var jm = s.match(/^(juice|zest) of (\d+(?:\.\d+)?) (.+)$/i);
+      if (jm) { out.quantity = +jm[2]; out.note = jm[1].toLowerCase(); s = jm[3]; }
+      var pm = s.match(/^(a )?(pinch|dash|handful) of (.+)$/i);
+      if (pm) { s = pm[3]; out.note = "a " + pm[2].toLowerCase(); }
+    }
     s = s.replace(/^of\s+/i, "");
+    if (/\(optional\)/i.test(s) || /^optional:?\s/i.test(s)) {
+      out.optional = true;
+      s = s.replace(/\(optional\)/ig, "").replace(/^optional:?\s*/i, "").trim();
+    }
     var comma = s.indexOf(",");
     if (comma > 0) { out.note = s.slice(comma + 1).trim(); s = s.slice(0, comma); }
     s = s.replace(/\s+(to taste|for garnish|to garnish|for serving|optional)$/i, function (w) {
       out.note = out.note ? w.trim() + "; " + out.note : w.trim();
       return "";
     });
+    /* size words describe the item, not what to buy: keep them in the note so names merge */
+    var sw = s.match(/^(small|medium|large|extra[- ]large|jumbo)\s+(.+)$/i);
+    if (sw) { out.note = out.note ? sw[1].toLowerCase() + "; " + out.note : sw[1].toLowerCase(); s = sw[2]; }
     out.name = capital(s.trim()) + (size ? " (" + size + ")" : "");
     return out;
   }
 
   /* A pasted block -> parsed lines. "Sauce:" style lines become the group for what follows. */
   function parseText(block) {
-    var group = "", out = [];
+    var group = "", out = [], stop = false;
     String(block || "").split(/\r?\n/).forEach(function (line) {
       var t = cleanLine(line);
-      if (!t) return;
+      if (!t || stop) return;
+      /* a pasted page: the method starts here, so no more ingredients */
+      if (/^(instructions|directions|method|steps|preparation|how to make( it)?)\b:?$/i.test(t)) { stop = true; return; }
       if (/:$/.test(t) && t.length < 40 && !/\d/.test(t)) { group = capital(t.replace(/:$/, "").trim()); return; }
       if (/^(ingredients|for the .*)$/i.test(t)) { group = /^ingredients$/i.test(t) ? "" : capital(t); return; }
       var p = parseLine(line);
@@ -132,7 +154,8 @@
     var parts = path.split("/").filter(function (p) { return p && !/^\d+$/.test(p); });
     var last = parts.length ? parts[parts.length - 1] : "";
     last = decodeURIComponent(last).replace(/\.(html?|php|aspx?)$/i, "").replace(/[-_]+/g, " ").trim();
-    if (!last || /^(recipe|recipes|pin|index)$/i.test(last) || /\d{6,}/.test(last)) return "";
+    last = last.replace(/^\d+\s+/, "");   // "1017256-french-onion-soup"
+    if (!last || /^(recipe|recipes|pin|index)$/i.test(last) || /^\d+$/.test(last.replace(/\s/g, ""))) return "";
     return capital(last.toLowerCase());
   }
 
@@ -196,11 +219,26 @@
 
   /* A first guess at the main protein from the ingredient names, or "" to let the cook pick. */
   function guessCategory(names, categories) {
-    var text = (names || []).join(" ").toLowerCase();
-    for (var i = 0; i < PROTEINS.length; i++) {
-      if (PROTEINS[i][1].test(text) && (!categories || categories.indexOf(PROTEINS[i][0]) !== -1)) return PROTEINS[i][0];
-    }
-    return "";
+    var best = "", bestN = 0;
+    PROTEINS.forEach(function (p) {
+      if (categories && categories.indexOf(p[0]) === -1) return;
+      /* broth and stock flavour a dish; they don't make it a chicken dish */
+      var n = (names || []).filter(function (nm) {
+        var t = String(nm).toLowerCase();
+        return p[1].test(t) && !/\b(broth|stock|bouillon|base|fat|drippings)\b/.test(t);
+      }).length;
+      if (n > bestN) { best = p[0]; bestN = n; }
+    });
+    return best;
+  }
+
+  /* What someone typed in the Unit box -> the library's unit ("Cups" -> "cup"), or null. */
+  function normalizeUnit(text) {
+    var t = String(text || "").trim().replace(/\.$/, "");
+    if (!t) return null;
+    if (t === "T") return "tbsp";
+    if (t === "t") return "tsp";
+    return UNITS[t.toLowerCase()] || t.toLowerCase();
   }
 
   /* A parsed line -> a library ingredient. suggest(name) gives the section. */
@@ -216,7 +254,7 @@
       store: opts.store || storeForSection(opts.recipes, section, opts.storeOrder),
       section: section,
       flag: !!PANTRY_SECTIONS[section],
-      optional: false,
+      optional: !!p.optional,
       onHand: false,
       note: p.note || "",
       group: p.group || "",
@@ -308,6 +346,7 @@
     findDuplicate: findDuplicate,
     storeForSection: storeForSection,
     guessCategory: guessCategory,
+    normalizeUnit: normalizeUnit,
     toIngredient: toIngredient,
     applyEdits: applyEdits,
     groupByCategory: groupByCategory,

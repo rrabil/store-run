@@ -168,6 +168,15 @@
     });
   }
 
+  /* Remove every in-app recipe document (after a fresh recipes.json upload replaces them). */
+  function clearRecipes(){
+    return db.collection("library").where("kind", "==", "recipe").get().then(function(q){
+      var batch = db.batch();
+      q.docs.forEach(function(d){ batch.delete(d.ref); });
+      return q.docs.length ? batch.commit() : null;
+    });
+  }
+
   /* cb({id: recipe}) on every change. */
   function watchRecipes(cb, onError){
     return db.collection("library").where("kind", "==", "recipe").onSnapshot(function(q){
@@ -181,6 +190,7 @@
 
   window.StoreRunSync = {
     saveRecipe: saveRecipe,
+    clearRecipes: clearRecipes,
     watchRecipes: watchRecipes,
     saveAisle: saveAisle,
     watchAisles: watchAisles,

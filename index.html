@@ -1002,7 +1002,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   </div><!-- /viewReview -->
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/list-engine.js"></script>
 <script src="js/aisle-suggest.js"></script>
@@ -1742,7 +1742,11 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     inp.accept = "application/json,.json";
     inp.multiple = true;
     inp.hidden = true;
-    inp.addEventListener("change", function(){ if(inp.files.length) uploadLibrary(inp.files); inp.value = ""; });
+    inp.addEventListener("change", function(){
+      var n = Object.keys(cloud.recipeEdits || {}).length;
+      if(inp.files.length && (!n || window.confirm("Recipes added, changed or deleted in the app (" + n + ") will be replaced by these files. To keep them, cancel and use Download my recipes on the Recipes page first, then upload that file. Continue?"))) uploadLibrary(inp.files);
+      inp.value = "";
+    });
     up.addEventListener("click", function(){ inp.click(); });
     lib.appendChild(up);
     lib.appendChild(inp);
@@ -1801,7 +1805,10 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     })).then(function(a){
       var files = { recipes:a[0], staples:a[1], routing:a[2] };
       if(!files.recipes || !Array.isArray(files.recipes.recipes)) throw new Error("recipes.json doesn’t look like a recipe library");
-      return StoreRunSync.saveLibrary(files);
+      return StoreRunSync.saveLibrary(files).then(function(){
+        /* The uploaded file is now the full picture: clear in-app edits so they don't mask it. */
+        return StoreRunSync.clearRecipes();
+      });
     }).then(function(){
       showToast("Recipes uploaded");
       reloadLibrary();
@@ -2002,18 +2009,17 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         lib.baseRecipes = lib.recipes;
         library = lib;
         applyRecipeEdits();
-        var ids = {};
-        library.recipes.recipes.forEach(function(r){ ids[r.id] = true; });
-        plan.picks = plan.picks.filter(function(p){ return ids[p.id]; });
         return library;
       });
     libraryPromise.catch(function(){ libraryPromise = null; });
     return libraryPromise;
   }
 
-  function go(name){
+  /* replace: swap this history entry instead of adding one (leaving the recipe editor, so
+     Back doesn't land on a finished or discarded recipe). */
+  function go(name, replace){
     try {
-      history.pushState({ v:name }, "", name === "home" ? location.pathname + location.search : "#" + name);
+      history[replace ? "replaceState" : "pushState"]({ v:name }, "", name === "home" ? location.pathname + location.search : "#" + name);
     } catch(e){}
     showView(name);
   }
@@ -2056,7 +2062,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   /* What the big list tile does: continue the list in progress, or start one. */
   function listInProgress(){
     if(state && state.items && state.items.length && !state.sample) return "review";
-    if(plan.picks.length) return "pick";
+    if(livePicks().length) return "pick";
     return null;
   }
 
@@ -2068,7 +2074,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     document.getElementById("listTileTitle").textContent = cur ? "Continue this week" : "Make a list";
     document.getElementById("listTileSub").textContent = cur === "review"
       ? (state.week || "This week’s list") + " · " + state.items.length + " items"
-      : cur === "pick" ? plan.picks.length + (plan.picks.length === 1 ? " meal" : " meals") + " picked so far"
+      : cur === "pick" ? livePicks().length + (livePicks().length === 1 ? " meal" : " meals") + " picked so far"
       : "Pick meals, get one list by store";
     document.getElementById("newListBtn").hidden = !cur;
     document.getElementById("homeSampleNote").hidden = !(library && library.isSample);
@@ -2176,8 +2182,17 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     updatePickBar();
   }
 
+  /* Picks whose recipe still exists. Picks aren't pruned at load, because in-app recipes
+     from the shared library can arrive a moment after the library itself. */
+  function livePicks(){
+    if(!library) return plan.picks;
+    var ids = {};
+    allRecipes().forEach(function(r){ ids[r.id] = true; });
+    return plan.picks.filter(function(p){ return ids[p.id]; });
+  }
+
   function updatePickBar(){
-    var n = plan.picks.length;
+    var n = livePicks().length;
     document.getElementById("pickCount").textContent = n === 0 ? "No recipes picked" : n + (n === 1 ? " recipe picked" : " recipes picked");
     document.getElementById("clearPicks").hidden = n === 0;
   }
@@ -2259,7 +2274,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     if(state && state.items.length && !state.sample){
       if(!window.confirm("Building a new list replaces the list you’re reviewing now, including any edits you made. Continue?")) return;
     }
-    var picks = plan.picks.map(function(p){ return { id:p.id, batch:p.batch || 1 }; });
+    var picks = livePicks().map(function(p){ return { id:p.id, batch:p.batch || 1 }; });
     var out;
     try {
       out = StoreRunEngine.generate(library, picks, {
@@ -2376,7 +2391,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     recipeUnsub = StoreRunSync.watchRecipes(function(map){
       cloud.recipeEdits = map;
       if(library && library.cloud){ applyRecipeEdits(); refreshLibraryViews(); }
-    });
+    }, function(){ showToast("Couldn’t load recipes added in the app"); });
   }
 
   function allRecipes(){ return library && library.recipes ? library.recipes.recipes : []; }
@@ -2442,6 +2457,28 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
       sec.appendChild(list);
       host.appendChild(sec);
     });
+    var loc = library.cloud ? localEdits() : {};
+    var stranded = Object.keys(loc).filter(function(k){ return loc[k] && !loc[k].deleted; });
+    if(stranded.length){
+      var box = el("div","banner");
+      box.appendChild(el("span", null, stranded.length + (stranded.length === 1 ? " recipe was" : " recipes were") + " added in this browser before you signed in."));
+      var mv = el("button","btn","Add to the shared recipes");
+      mv.type = "button";
+      mv.addEventListener("click", function(){
+        var jobs = stranded.map(function(k){
+          var r = Object.assign({}, loc[k]);
+          if(allRecipes().some(function(x){ return x.id === r.id; })) r.id = RT.newId(r.name, allRecipes());
+          return storeRecipe(r);
+        });
+        Promise.all(jobs).then(function(){
+          try { localStorage.removeItem(editsKey()); } catch(e){}
+          renderRecipes();
+          showToast("Added to the shared recipes");
+        }, function(){ showToast("Couldn’t add them. Try again."); });
+      });
+      box.appendChild(mv);
+      host.insertBefore(box, host.firstChild);
+    }
     var where = document.getElementById("libWhere");
     where.textContent = library.cloud
       ? "Recipes you add or change here are shared with everyone signed in. Download them to update the recipe files on your computer."
@@ -2489,7 +2526,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   function addNext(){
     var link = document.getElementById("addLink").value.trim();
     var text = document.getElementById("addText").value;
-    if(link && !/^https?:\/\//i.test(link)) link = "https://" + link;
+    if(link && !/^https?:\/\//i.test(link)) link = /^[a-z][a-z0-9+.-]*:/i.test(link) ? "" : "https://" + link;
     var lines = RT.parseText(text);
     var recipes = allRecipes();
     var ings = lines.map(function(p){
@@ -2508,7 +2545,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     };
     ingOpen = -1;
     saveDraft();
-    go("edit");
+    go("edit", true);
   }
 
   /* ----- Check and save / edit ----- */
@@ -2544,7 +2581,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   function touch(){ draft.dirty = true; saveDraft(); }
 
   function enterEdit(){
-    if(!restoreDraft()){ go("recipes"); return; }
+    if(!restoreDraft()){ go("recipes", true); return; }
     loadLibrary().then(renderEdit).catch(function(){ showToast("Couldn’t load your recipes"); });
   }
 
@@ -2715,6 +2752,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     if(g.raw) box.appendChild(el("p","raw","The recipe said: " + g.raw));
     var err = el("p","err");
     err.id = "ingErr"; err.hidden = true;
+    err.setAttribute("role", "alert");
     box.appendChild(err);
     /* a new item name gets a fresh aisle and store guess, until either is picked by hand */
     var secTouched = false, storeTouched = false;
@@ -2760,7 +2798,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     g.name = name;
     g.quantity = amt.quantity;
     g.quantityMax = amt.quantityMax;
-    g.unit = document.getElementById("ingUnit").value.trim() || null;
+    g.unit = RT.normalizeUnit(document.getElementById("ingUnit").value);
     g.note = document.getElementById("ingNote").value.trim();
     g.store = document.getElementById("ingStore").value;
     g.section = sec;
@@ -2800,7 +2838,13 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     if(!d.category){ showToast("Pick a main protein (or Other)"); document.getElementById("editCat").focus(); return; }
     if(!d.ingredients.length){ showToast("Add at least one ingredient"); document.getElementById("addIng").focus(); return; }
     var bad = d.ingredients.filter(function(g){ return !g.store; });
-    if(bad.length){ showToast("Pick a store for " + bad[0].name); return; }
+    if(bad.length){
+      ingOpen = d.ingredients.indexOf(bad[0]);
+      renderIngs();
+      showToast("Pick a store for " + (bad[0].name || "this ingredient"));
+      document.getElementById("ingStore").focus();
+      return;
+    }
     var now = new Date().toISOString();
     var who = (cloud.user && cloud.user.email) || "";
     var base = d.isNew ? {
@@ -2812,7 +2856,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
       description: d.description.trim(),
       category: d.category,
       tags: d.tags.slice(),
-      sourceUrl: d.sourceUrl.trim(),
+      sourceUrl: /^https?:\/\//i.test(d.sourceUrl.trim()) ? d.sourceUrl.trim() : "",
       ingredients: d.ingredients.map(cleanIngredient),
       updatedAt: now,
       updatedBy: who
@@ -2826,7 +2870,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     clearDraft();
     if(from === "pick") document.getElementById("recipeSearch").value = "";
     else document.getElementById("libSearch").value = "";
-    go(from === "pick" ? "pick" : "recipes");
+    go(from === "pick" ? "pick" : "recipes", true);
     showToast(addToWeek ? "Saved and added to this week" : d.isNew ? "Saved " + rec.name : "Updated " + rec.name);
   }
 
@@ -2839,7 +2883,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     plan.picks = plan.picks.filter(function(p){ return p.id !== d.id; });
     savePlan();
     clearDraft();
-    go("recipes");
+    go("recipes", true);
     showToast("Deleted " + d.name);
   }
 
@@ -2849,7 +2893,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
        !window.confirm("Discard this recipe? Your changes won’t be saved.")) return false;
     var from = draft ? draft.from : addFrom;
     clearDraft();
-    go(to || (from === "home" ? "home" : from));
+    go(to || (from === "home" ? "home" : from), true);
     return true;
   }
 
@@ -2922,7 +2966,16 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 
     /* Back/forward buttons move between screens. */
     window.addEventListener("popstate", function(ev){
-      showView((ev.state && ev.state.v) || hashView() || "home");
+      var next = (ev.state && ev.state.v) || hashView() || "home";
+      if(view === "edit" && next !== "edit" && draft){
+        if(typeof closeIngEditor === "function" && ingOpen !== -1) closeIngEditor();
+        if(draft.dirty && !window.confirm("Discard this recipe? Your changes won’t be saved.")){
+          try { history.pushState({ v:"edit" }, "", "#edit"); } catch(e){}
+          return;
+        }
+        clearDraft();
+      }
+      showView(next);
     });
 
     /* Find out which recipe library we're using (fictional sample vs. your own). */
