@@ -152,6 +152,28 @@
     }, onError || function(){});
   }
 
+  /* The meals picked and staples answered so far, before the list is built, so a list started
+     on one phone can be finished on another. One document, library/draftPlan, holding the
+     picks as JSON plus the time the device last changed them. Under "library", so the
+     existing Firestore rules already cover it. */
+  function planRef(){ return db.collection("library").doc("draftPlan"); }
+
+  function savePlan(p){
+    return planRef().set({
+      json: p.json,
+      at: p.at,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedBy: (user && user.email) || ""
+    });
+  }
+
+  /* cb({json, at}|null) on every change. */
+  function watchPlan(cb, onError){
+    return planRef().onSnapshot(function(snap){
+      cb(snap.exists ? { json: snap.data().json, at: snap.data().at } : null);
+    }, onError || function(){});
+  }
+
   /* Recipes added or edited in the app: one document per recipe, "library/recipe-<id>",
      holding the recipe as JSON. They are laid over the uploaded recipes.json (same id
      replaces it; deleted:true removes it). One document each means two people editing
@@ -212,6 +234,8 @@
     clearRecipes: clearRecipes,
     watchRecipes: watchRecipes,
     saveAisle: saveAisle,
+    savePlan: savePlan,
+    watchPlan: watchPlan,
     watchAisles: watchAisles,
     saveLibrary: saveLibrary,
     loadLibrary: loadLibrary,

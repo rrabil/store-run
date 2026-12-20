@@ -1940,6 +1940,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         recipeSyncWatch();
         reloadLibrary();
         aisleSyncWatch();
+        planSyncWatch();
       });
     }).catch(function(){
       setSync("local", "Offline: saved to browser");
@@ -2159,11 +2160,66 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
       plan.picks = rawPlan.picks.filter(function(p){ return p && typeof p.id === "string"; });
       plan.onWeek = rawPlan.onWeek || {};
       plan.season = rawPlan.season || {};
+      plan.updatedAt = +rawPlan.updatedAt || 0;
     }
   } catch(e){}
 
   function savePlan(){
+    plan.updatedAt = Date.now();
     try { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); } catch(e){}
+    planPush();
+  }
+
+  /* ----- draft sync: meals picked and staples answered, before the list is built ----- */
+
+  var planSync = { unsub:null, ready:false, last:null, timer:null };
+
+  function planJson(p){
+    return JSON.stringify({ picks:p.picks || [], onWeek:p.onWeek || {}, season:p.season || {} });
+  }
+
+  function planPush(){
+    if(!cloud.user || !planSync.ready) return;
+    clearTimeout(planSync.timer);
+    planSync.timer = setTimeout(function(){
+      planSync.timer = null;
+      var j = planJson(plan);
+      if(j === planSync.last) return;
+      planSync.last = j;
+      StoreRunSync.savePlan({ json:j, at:plan.updatedAt || Date.now() }).catch(function(){ planSync.last = null; });
+    }, 400);
+  }
+
+  function applyRemotePlan(remote){
+    var data;
+    try { data = JSON.parse(remote.json); } catch(e){ return; }
+    plan = {
+      picks: Array.isArray(data.picks) ? data.picks.filter(function(p){ return p && typeof p.id === "string"; }) : [],
+      onWeek: data.onWeek || {},
+      season: data.season || {},
+      updatedAt: +remote.at || Date.now()
+    };
+    try { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); } catch(e){}
+    if(view === "pick" && library) renderPick();
+    else if(view === "staples" && library) renderStaples();
+    else if(view === "home") renderHome();
+  }
+
+  function planSyncWatch(){
+    if(planSync.unsub){ planSync.unsub(); planSync.unsub = null; }
+    clearTimeout(planSync.timer);
+    planSync.ready = false;
+    planSync.last = null;
+    if(!cloud.user || !StoreRunSync.watchPlan) return;
+    planSync.unsub = StoreRunSync.watchPlan(function(remote){
+      var first = !planSync.ready;
+      planSync.ready = true;
+      if(!remote){ if(plan.picks.length) planPush(); return; }
+      if(remote.json === planSync.last || planSync.timer) return;   // our own write, or a local change about to go up
+      if(first && (plan.updatedAt || 0) > (+remote.at || 0)){ planPush(); return; }   // this device changed it more recently
+      planSync.last = remote.json;
+      if(remote.json !== planJson(plan)) applyRemotePlan(remote);
+    });
   }
 
   function pickOf(id){
