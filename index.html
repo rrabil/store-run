@@ -1,11 +1,22 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Store Run</title>
-<link rel="manifest" href="manifest.webmanifest">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!-- brand:head (written by scripts/build-brand.js from brand/brand.json; edit that, not this) -->
+<title>Provender</title>
+<meta name="description" content="Weekly grocery list, sorted by store and aisle.">
 <meta name="theme-color" content="#2F6B4F">
+<meta name="apple-mobile-web-app-title" content="Provender">
+<meta name="application-name" content="Provender">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- /brand:head -->
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Store Run">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Karla:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -550,6 +561,12 @@ input[type="text"]:focus,select:focus{outline:2px solid var(--accent);outline-of
   font-size:12px;letter-spacing:.12em;text-transform:uppercase;
   color:var(--accent);margin:0 0 10px;
 }
+.brandline{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.brandline img{display:block;width:28px;height:28px}
+.brandline [data-brand="name"]{
+  font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:20px;
+  letter-spacing:0;text-transform:none;color:var(--ink);
+}
 .hero h1{
   font-family:"Fraunces",Georgia,serif;font-weight:600;
   font-size:clamp(32px,7.4vw,54px);line-height:1.05;letter-spacing:-.02em;
@@ -774,6 +791,8 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   *{transition:none!important;animation:none!important}
 }
 </style>
+</head>
+<body>
 
 <div class="wrap">
 
@@ -796,7 +815,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   <!-- ===== Home ===== -->
   <div id="viewHome" hidden>
     <section class="hero">
-      <p class="eyebrow">Weekly grocery list</p>
+      <p class="eyebrow brandline"><img src="icons/logo.svg" alt="" width="28" height="28"><span data-brand="name">Provender</span><span aria-hidden="true">&middot;</span>Weekly grocery list</p>
       <h1>Pick this week&rsquo;s meals. Get one list, sorted by store.</h1>
       <div class="tiles">
         <div class="tile">
@@ -823,7 +842,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 
     <section class="how" aria-labelledby="howTitle">
       <h2 id="howTitle">How it works</h2>
-      <p class="how-sub">Store Run turns your saved recipes and weekly staples into a shopping list ordered by store and aisle, so you walk each store once. It runs in your browser, and nothing leaves it unless you sign in to share lists with your household.</p>
+      <p class="how-sub"><span data-brand="name">Provender</span> turns your saved recipes and weekly staples into a shopping list ordered by store and aisle, so you walk each store once. It runs in your browser, and nothing leaves it unless you sign in to share lists with your household.</p>
       <div class="how-grid">
         <ol class="how-list">
           <li><span class="how-n">1</span><div><b>Pick your meals</b><span class="t">Tap the recipes you&rsquo;re cooking. Halve or double a batch if you need to.</span></div></li>
@@ -993,7 +1012,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   <div id="viewReview" hidden>
   <header class="masthead">
     <div>
-      <h1>Store Run</h1>
+      <h1 data-brand="name">Provender</h1>
       <button type="button" class="week" id="week">—</button>
     </div>
     <div class="tally">

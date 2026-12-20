@@ -1,0 +1,10 @@
+{
+  "name": "Provender",
+  "shortName": "Provender",
+  "tagline": "The week's provisions, sorted.",
+  "description": "Weekly grocery list, sorted by store and aisle.",
+  "themeColor": "#2F6B4F",
+  "backgroundColor": "#F6F5EF",
+  "icon": "brand/icon.svg",
+  "iconSmall": "brand/icon-small.svg"
+}

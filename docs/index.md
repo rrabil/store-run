@@ -1,6 +1,6 @@
 ---
 layout: home
-title: Store Run documentation
+title: Provender documentation
 ---
 
 Documentation is coming soon.
