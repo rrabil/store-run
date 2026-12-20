@@ -1,7 +1,7 @@
-/* Store Run service worker: lets the app open offline (e.g. in a store with no signal).
+/* Provender (repo: store-run) service worker: lets the app open offline (e.g. in a store with no signal).
    Same-origin GETs go network-first, so a deploy shows up on the next open; the cache is
    only the fallback. Firebase and font requests are cross-origin and are left alone. */
-var CACHE = "storerun-shell-v3";
+var CACHE = "storerun-shell-v4";
 var SHELL = [
   "./",
   "index.html",
@@ -13,6 +13,8 @@ var SHELL = [
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",
+  "icons/logo.svg",
+  "icons/favicon.svg",
   "data/sample-week.json",
   "data/library/recipes.json",
   "data/library/staples.json",

@@ -4,7 +4,7 @@ Guidance for a Claude session generating Richard's weekly grocery list for Store
 
 ## What this repo is
 
-Store Run is a static web app (`index.html`) that shows Richard a draft weekly grocery list
+Store Run (public name: Provender; the name and icons come from `brand/`, see README) is a static web app (`index.html`) that shows Richard a draft weekly grocery list
 for review: he switches off what he doesn't need, edits names/quantities, adds what's
 missing, then uses the app's "Copy for Keep" button to get a paste-ready version for the
 Google Keep note he shares with his wife — the actual shopping list. The app never talks to

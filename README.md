@@ -1,4 +1,7 @@
-# Store Run
+# Provender
+
+(The repository is still called `store-run`; Provender is the app's public name. See
+[Name and icons](#name-and-icons).)
 
 A weekly grocery list "preflight" checklist. Review a generated list, edit or switch off
 items, then copy the result into Google Keep.
@@ -113,8 +116,8 @@ Firestore document `library/aisleMemory`, so what you teach the app on one devic
 on the other (and for the second person). Corrections made while signed out are sent up the
 next time you sign in. No Firestore rules change is needed; `library/` is already covered.
 
-Tests: `node tests/engine.test.js`, `node tests/aisle-suggest.test.js` and
-`node tests/recipe-tools.test.js`, or open
+Tests: `node tests/engine.test.js`, `node tests/aisle-suggest.test.js`,
+`node tests/recipe-tools.test.js` and `node tests/brand.test.js`, or open
 `tests/index.html` from the local server.
 Data check: `python scripts/check_data.py`.
 
@@ -195,3 +198,27 @@ Then open http://localhost:4000/.
 
 This code is shared publicly for viewing only. No permission is granted to copy, modify,
 distribute, or run it.
+
+## Name and icons
+
+Everything about the brand lives in `brand/`, so a future rename or new icon is a change in
+one place:
+
+- `brand/brand.json`: the name, short name (shown under the home-screen icon), tagline,
+  description and the two colors the phone uses around the app.
+- `brand/icon.svg`: the app icon (home screen, install prompt, logo on the home page).
+- `brand/icon-small.svg`: a simpler version for browser tabs, which show it at 16 to 32 px.
+
+After changing any of them, run `node scripts/build-brand.js`. It rewrites
+`manifest.webmanifest`, the marked block at the top of `index.html`, every element marked
+`data-brand="name"`, and the files in `icons/`. Drawing the PNG icons needs Playwright; a
+Claude Code cloud session has it. `node scripts/build-brand.js --check` (and
+`node tests/brand.test.js`) report anything that has drifted out of step with `brand/`.
+
+On purpose, the old name stays in a few places nobody sees: the repository, the
+`storerun_*` localStorage keys (renaming them would lose saved lists) and code names such as
+`StoreRunSync`.
+
+A phone that installed the app earlier keeps the old icon and name until it's removed from
+the home screen and installed again.
+

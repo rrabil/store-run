@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Provender app icon: market basket with a baguette and a wheat sprig. -->
+  <rect width="100" height="100" rx="22" fill="#2F6B4F"/>
+  <g transform="rotate(28 58 38)">
+    <rect x="52" y="12" width="13" height="50" rx="6.5" fill="#D7A863"/>
+    <line x1="55" y1="22" x2="62" y2="19" stroke="#A9772E" stroke-width="2" stroke-linecap="round"/>
+    <line x1="55" y1="31" x2="62" y2="28" stroke="#A9772E" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <line x1="38" y1="50" x2="33" y2="22" stroke="#F4F2EA" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="32.5" cy="18" rx="3.8" ry="7" fill="#F4F2EA"/>
+  <ellipse cx="28.5" cy="29" rx="3.8" ry="7.5" fill="#F4F2EA" transform="rotate(-38 28.5 29)"/>
+  <ellipse cx="38" cy="27.5" rx="3.8" ry="7.5" fill="#F4F2EA" transform="rotate(30 38 27.5)"/>
+  <ellipse cx="30" cy="39" rx="3.8" ry="7.5" fill="#F4F2EA" transform="rotate(-38 30 39)"/>
+  <path d="M22 52 H78 L72 82 Q71 86 67 86 H33 Q29 86 28 82 Z" fill="#F4F2EA"/>
+  <rect x="19" y="47" width="62" height="8" rx="4" fill="#E2D9BF"/>
+  <g stroke="#2F6B4F">
+    <line x1="25" y1="64" x2="75" y2="64" stroke-width="2.5" opacity=".45"/>
+    <line x1="27" y1="74" x2="73" y2="74" stroke-width="2.5" opacity=".45"/>
+    <line x1="40" y1="56" x2="41" y2="85" stroke-width="2.5" opacity=".3"/>
+    <line x1="50" y1="56" x2="50" y2="86" stroke-width="2.5" opacity=".3"/>
+    <line x1="60" y1="56" x2="59" y2="85" stroke-width="2.5" opacity=".3"/>
+  </g>
+</svg>
