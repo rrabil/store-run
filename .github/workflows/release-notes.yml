@@ -1,0 +1,18 @@
+# Caller for the weekly release notes job. The real steps live in the kit.
+# Change the ref to a kit release tag when you want to pin the version.
+name: Release notes (weekly)
+
+on:
+  schedule:
+    - cron: "7 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  release-notes:
+    uses: rrabil/docs-that-work-kit/.github/workflows/release-notes-weekly.yml@main
+    secrets: inherit

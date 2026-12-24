@@ -176,13 +176,14 @@ URL.
 
 ## /docs — documentation site (Jekyll)
 
-A separate Jekyll site, independent of the app, for longer-form documentation. Currently
-just a placeholder (`docs/index.md`) — add Markdown pages with front matter as needed and
+A separate Jekyll site, independent of the app, for longer-form documentation. It has a
+home page and the release notes — add Markdown pages with front matter as needed and
 the workflow builds and publishes them on the next push, at `<pages-url>/docs/`.
 
 - `docs/_config.yml` — Jekyll config (uses the `minima` theme).
 - `docs/Gemfile` — pins the Jekyll/theme gem versions the workflow installs.
 - `docs/index.md` — the docs site's home page.
+- `docs/release-notes.md` — what changed in the app, for readers.
 
 To preview locally, you need Ruby and Bundler installed:
 ```
@@ -191,6 +192,16 @@ bundle install
 bundle exec jekyll serve
 ```
 Then open http://localhost:4000/.
+
+## Changelog and release notes
+
+- `CHANGELOG.md` lists every change. `docs/release-notes.md` is the short version for readers.
+- A weekly job (`.github/workflows/release-notes.yml`) updates both and opens a pull request to
+  review. Nothing is published until it's merged. Settings are in `release-notes.yml`.
+- In each pull request description, add a `Release note:` line with one sentence for readers, or
+  `Release note: none`.
+- The shared steps live in the [Docs That Work Kit](https://github.com/rrabil/docs-that-work-kit/blob/main/docs/release-notes-how-it-works.md).
+  The job needs a repository secret named `CLAUDE_CODE_OAUTH_TOKEN` to write the release notes.
 
 ## License
 
