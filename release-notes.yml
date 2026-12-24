@@ -1,0 +1,13 @@
+# Release notes and changelog settings for this repo.
+# Read by the weekly job (.github/workflows/release-notes.yml).
+changelog:
+  mode: auto            # auto: the script writes CHANGELOG.md. manual: you write it.
+  versions: false       # true when this repo tags versions.
+release-notes:
+  enabled: true         # false: changelog only, no release notes page.
+  product: Provender
+  audience: people who use the Provender grocery list app
+  show: site            # site | app-and-site | repo
+  output: docs/release-notes.md
+  cadence: weekly       # weekly | monthly
+skip-labels: [skip-changelog]
