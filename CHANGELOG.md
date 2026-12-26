@@ -2,6 +2,12 @@
 
 All notable changes to this project are in this file. The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-26
+
+### Added
+
+- Add release notes and a changelog ([#11](https://github.com/rrabil/store-run/pull/11))
+
 ## 2026-12-20
 
 ### Changed

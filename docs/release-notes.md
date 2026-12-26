@@ -5,6 +5,12 @@ title: Release notes
 
 These notes list what changed in Provender, the weekly grocery list app. New entries appear in weeks when something changes. [Open the app](../).
 
+## Week of December 21, 2026
+
+### New
+
+- This page now lists what changed in Provender each week.
+
 ## Week of December 14, 2026
 
 ### New
