@@ -80,7 +80,8 @@ Notes on the numbers:
 ## staples.json
 
 Each staple has `name`, `store` and `section`, plus any of:
-`quantity`, `unit`, `note`, `mustAlwaysAppear`, `checkPantry`, `frequency`
+`quantity`, `unit`, `qtyText` (an amount typed in the app, such as `"2 cartons"`; it wins over
+`quantity`), `note`, `mustAlwaysAppear`, `checkPantry`, `frequency`
 (`weekly`, the default, or `biweekly`), `askIfOnWeek`, and `season`
 (`{ "from": {"month": 9, "day": 1}, "until": "us-thanksgiving" }`, where `until` may also be
 a `{month, day}`). `keptOnHand` lists things never to propose.

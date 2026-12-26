@@ -29,6 +29,10 @@ or the personal reference files under `/data`.
    - Append the staples from `private/staples.md`, respecting the seasonal/biweekly/
      check-pantry notes in that file (e.g. ask if it's an "on" week for Dave's Killer bread;
      only propose pumpkin spice brioche Sep 1–Thanksgiving).
+   - Never list a staple twice. If a recipe needs an item that is on this week's staples, keep only
+     the staple, with its own quantity, and add "also for <recipe> (<amount>)" to its note. If the
+     staple is skipped this week, list the recipe's ingredient as usual.
+   - Set `"staple": true` on every staple item, so the app keeps it out of the Review list.
    - Route each item to a store using `private/store-routing.md`. Store exceptions (Aldi
      brisket, TJ's pesto, Lidl salmon) override the general quality-first logic.
    - Assign a section/aisle using `data/store-layouts.md`'s default list, in store aisle-flow
@@ -49,7 +53,8 @@ or the personal reference files under `/data`.
    app (Firestore or the browser), not in `/private`, until he uses **Download my recipes**
    and saves the file over `private/data/recipes.json`. If a recipe he names isn't in
    `/private`, ask whether he added it in the app and, if so, have him download first; then
-   bring `private/recipes.md` in step with the downloaded JSON.
+   bring `private/recipes.md` in step with the downloaded JSON. Staples work the same way:
+   **Download my staples** on the Staples step, saved over `private/data/staples.json`.
 6. If he corrects something durable (a recipe detail, a staple, a routing rule, a Keep
    formatting quirk), update the relevant file in `/private` (or `data/keep-format.md` /
    `data/store-layouts.md` if it's genuinely generic, not household-specific) — don't just

@@ -3,7 +3,7 @@
  * Turns the recipe library (data/library/*.json or private/data/*.json) plus this
  * week's picks into the same week-list shape the app already displays:
  *   { week, recipeNotes: [{title, text}], items: [{id, name, qty, note, store,
- *     section, flag, include}] }
+ *     section, flag, include, staple}] }
  *
  * Pure logic, no page access, no network: it runs in the browser and in Node, which
  * is how tests/engine.test.js exercises it. Plain ES5 to match index.html.
@@ -167,8 +167,7 @@
     var note;
     if (entry.lines.length === 1) {
       var l = entry.lines[0];
-      if (l.label === "staple") note = l.note;
-      else note = l.label + (l.note ? " — " + l.note : "");
+      note = l.label + (l.note ? " — " + l.note : "");
     } else {
       note = labels.join(", ");
     }
@@ -201,6 +200,69 @@
 
   function shortName(name) {
     return name.replace(/\s*\([^)]*\)/g, "").trim();
+  }
+
+  /* Words that describe a staple without making it a different thing to buy. Words that do
+     (frozen, vanilla, whole milk) are left alone, so "Frozen blueberries" is not "Blueberries". */
+  var QUALIFIERS = { nonfat: 1, lowfat: 1, fatfree: 1, organic: 1, cagefree: 1, freerange: 1,
+    pastureraised: 1, small: 1, medium: 1, large: 1, fresh: 1, ripe: 1, unripe: 1,
+    unsweetened: 1, plain: 1 };
+
+  function singular(w) {
+    if (w.length < 4) return w;
+    if (/ies$/.test(w)) return w.slice(0, -3) + "y";
+    if (/(o|sh|ch|x|ss)es$/.test(w)) return w.slice(0, -2);
+    if (/[^su]s$/.test(w)) return w.slice(0, -1);
+    return w;
+  }
+
+  /* What an item is, ignoring spelling, word order and qualifiers:
+     "Cottage cheese, low fat" and "low-fat cottage cheese" give the same key. */
+  function itemKey(name) {
+    var s = String(name || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/\b\d+(\.\d+)?%/g, " ")
+      .replace(/\b(non|low|fat|cage|free|pasture)[- ](fat|free|range|raised)\b/g, "$1$2");
+    var words = s.replace(/[^a-z0-9]+/g, " ").trim().split(" ").map(singular);
+    var core = words.filter(function (w) { return !QUALIFIERS[w]; });
+    var use = core.length ? core : words;
+    return use.filter(function (w, i) { return w && use.indexOf(w) === i; }).sort().join(" ");
+  }
+
+  /* The staple that already covers an item name, or null. */
+  function findStaple(staples, name) {
+    var key = itemKey(name);
+    if (!key) return null;
+    return (staples || []).filter(function (s) { return itemKey(s.name) === key; })[0] || null;
+  }
+
+  /* The identity of one staple in the in-app edits. */
+  function stapleId(name) {
+    return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+
+  /* Lay in-app edits over the library's staples. edits: { stapleId: staple }, where
+     deleted:true removes that one. */
+  function applyStapleEdits(staples, edits) {
+    edits = edits || {};
+    var seen = {}, out = [];
+    (staples || []).forEach(function (s) {
+      var id = stapleId(s.name);
+      var e = edits.hasOwnProperty(id) ? edits[id] : null;
+      seen[id] = true;
+      if (!e) out.push(s);
+      else if (!e.deleted) out.push(e);
+    });
+    Object.keys(edits).forEach(function (id) {
+      if (!seen[id] && edits[id] && !edits[id].deleted) out.push(edits[id]);
+    });
+    return out;
+  }
+
+  /* A staple's amount as text. qtyText is an amount typed in the app; it wins. */
+  function stapleQty(s) {
+    if (s.qtyText != null) return s.qtyText;
+    var e = newEntry(s);
+    addToEntry(e, s, "");
+    return renderQty(e);
   }
 
   /* Questions the picker should ask before generating (biweekly "on" weeks, seasonal). */
@@ -255,6 +317,19 @@
       addToEntry(entries[key], line, label);
     }
 
+    /* A staple on this week's list covers the same item in a recipe, whatever store the
+       recipe names, so it is listed once. Staples left off this week don't cover anything. */
+    var sel = selectStaples(library.staples, date, options);
+    var needs = {};
+    function putRecipeLine(line, label) {
+      var s = findStaple(sel.chosen, line.name);
+      if (!s) { put(line, label); return; }
+      var byRecipe = needs[s.name] || (needs[s.name] = []);
+      var n = byRecipe.filter(function (x) { return x.label === label; })[0];
+      if (!n) { n = { label: label, entry: newEntry(line) }; byRecipe.push(n); }
+      addToEntry(n.entry, line, label);
+    }
+
     var notes = [];
     (picks || []).forEach(function (pick) {
       var r = byId[pick.id];
@@ -267,7 +342,7 @@
         if (g.onHand) { onHand.push(g.name); return; }
         if (g.optional && !includeOptional) return;
         var scale = g.scales && batch !== 1 ? batch : 1;
-        put({
+        putRecipeLine({
           name: g.name,
           quantity: g.quantity == null ? null : g.quantity * scale,
           quantityMax: g.quantityMax == null ? null : g.quantityMax * scale,
@@ -292,15 +367,6 @@
       notes.push({ title: label, text: bits.join(" ") });
     });
 
-    var sel = selectStaples(library.staples, date, options);
-    sel.chosen.forEach(function (s) {
-      put({
-        name: s.name, quantity: s.quantity == null ? null : s.quantity,
-        quantityMax: s.quantityMax == null ? null : s.quantityMax, unit: s.unit || null,
-        store: s.store, section: s.section, flag: !!s.checkPantry, optional: false, note: s.note || ""
-      }, "staple");
-    });
-
     var stock = {};
     Object.keys(routing.checkStockNotes || {}).forEach(function (k) {
       stock[k.toLowerCase()] = routing.checkStockNotes[k];
@@ -311,7 +377,23 @@
       var stockNote = stock[e.name.toLowerCase()] || "";
       var flag = e.lines.every(function (l) { return l.flag; }) || !!stockNote;
       return { id: "", name: e.name, qty: renderQty(e), note: entryNote(e, stockNote),
-        store: e.store, section: e.section, flag: flag, include: true };
+        store: e.store, section: e.section, flag: flag, include: true, staple: false };
+    });
+    sel.chosen.forEach(function (s) {
+      var used = needs[s.name] || [];
+      var stockNote = stock[s.name.toLowerCase()] || "";
+      var bits = [];
+      if (s.note) bits.push(s.note);
+      if (used.length) bits.push("also for " + used.map(function (n) {
+        var q = renderQty(n.entry);
+        return n.label + (q ? " (" + q + ")" : "");
+      }).join(", "));
+      if (stockNote) bits.push(stockNote);
+      /* a recipe that needs it for certain means it isn't just a pantry check */
+      var needed = used.some(function (n) { return n.entry.lines.some(function (l) { return !l.flag; }); });
+      items.push({ id: "", name: s.name, qty: stapleQty(s), note: bits.join("; "),
+        store: s.store, section: s.section, flag: (!!s.checkPantry && !needed) || !!stockNote,
+        include: true, staple: true });
     });
     items = sortItems(items, routing);
     items.forEach(function (it, i) { it.id = "g" + (i < 9 ? "0" : "") + (i + 1); });
@@ -335,6 +417,10 @@
   return {
     generate: generate,
     stapleQuestions: stapleQuestions,
+    findStaple: findStaple,
+    stapleId: stapleId,
+    stapleQty: stapleQty,
+    applyStapleEdits: applyStapleEdits,
     thanksgiving: thanksgiving,
     inSeason: inSeason,
     weekTitle: weekTitle,

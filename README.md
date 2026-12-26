@@ -57,9 +57,24 @@ config), `firestore.rules` (who may read/write).
 1. **Home** has two main actions: **Recipes** (browse, add and edit your recipes) and
    **Make a list** (which reads **Continue this week** while a list is in progress).
 2. **Meals** is the recipe picker: tap recipes, and halve or double a batch.
-3. **Staples** asks the few questions that change week to week (is it an "on" week for the
-   every-other-week bread, is the seasonal item in season).
-4. **Review** is the editable list, with Copy for Keep.
+3. **Staples** lists what you buy most weeks, ticked. Untick what you don't need this week, and
+   answer the few questions that change (is it an "on" week for the every-other-week bread, is
+   the seasonal item in season). Add, edit or remove staples here too.
+4. **Review** is the editable list, with Copy for Keep. Staples are folded into one line at the
+   top; they're still on the list. **Make staples** turns items you pick into staples.
+
+### Staples are never listed twice
+
+- If a recipe needs something that is already a ticked staple, the list has the staple only, with
+  the staple's own amount and a note such as "also for Tacos (2)". Raise the amount if you need more.
+- If the staple is unticked this week (or it's an off week, or out of season), the recipe's
+  ingredient goes on the Review list as usual.
+- Names match by what the item is, ignoring word order, plurals, the store, and words such as
+  organic, large, non-fat and low-fat. "Frozen blueberries" and "Blueberries" stay separate.
+
+Staples changed in the app are saved the same way as recipes (see below), as
+`library/staple-<id>` or in this browser. **Download my staples** (Staples step) saves the full
+`staples.json`.
 
 The list is built by `js/list-engine.js` from the recipe library. By default the app loads
 the fictional starter library in `data/library/`, and labels it "Sample recipes". To use
@@ -138,7 +153,7 @@ Each week is:
   "recipeNotes": [ { "title": "Recipe name", "text": "scaling/substitution note" } ],
   "items": [
     { "id": "it01", "name": "Chuck roast", "qty": "3.5-4 lbs", "note": "for shawarma",
-      "store": "Lidl", "section": "MEAT & SEAFOOD", "flag": false, "include": true }
+      "store": "Lidl", "section": "MEAT & SEAFOOD", "flag": false, "include": true, "staple": false }
   ]
 }
 ```
@@ -149,6 +164,8 @@ Each week is:
 - `flag` is the "check pantry" marker.
 - `include` is whether the item is still on the list — `false` items stay visible, struck
   through, but are left out of the Keep copy.
+- `staple` (optional) marks a staple: Review folds it into the staples line instead of listing it
+  under its store. It is still copied to Keep.
 
 ## /data — public
 

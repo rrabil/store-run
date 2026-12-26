@@ -190,25 +190,39 @@
     });
   }
 
-  /* Remove every in-app recipe document (after a fresh recipes.json upload replaces them). */
-  function clearRecipes(){
-    return db.collection("library").where("kind", "==", "recipe").get().then(function(q){
+  /* Staples added, changed or removed in the app, kept the same way: "library/staple-<id>". */
+  function saveStaple(id, s){
+    return db.collection("library").doc("staple-" + id).set({
+      kind: "staple",
+      id: id,
+      json: JSON.stringify(s),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedBy: (user && user.email) || ""
+    });
+  }
+
+  /* Remove every in-app recipe and staple document (after freshly uploaded files replace them). */
+  function clearEdits(){
+    return db.collection("library").where("kind", "in", ["recipe", "staple"]).get().then(function(q){
       var batch = db.batch();
       q.docs.forEach(function(d){ batch.delete(d.ref); });
       return q.docs.length ? batch.commit() : null;
     });
   }
 
-  /* cb({id: recipe}) on every change. */
-  function watchRecipes(cb, onError){
-    return db.collection("library").where("kind", "==", "recipe").onSnapshot(function(q){
+  function watchKind(kind, cb, onError){
+    return db.collection("library").where("kind", "==", kind).onSnapshot(function(q){
       var map = {};
       q.docs.forEach(function(d){
-        try { var r = JSON.parse(d.data().json); if(r && r.id) map[r.id] = r; } catch(e){}
+        try { var x = JSON.parse(d.data().json); if(x && d.data().id) map[d.data().id] = x; } catch(e){}
       });
       cb(map);
     }, onError || function(){});
   }
+
+  /* cb({id: recipe}) and cb({id: staple}) on every change. */
+  function watchRecipes(cb, onError){ return watchKind("recipe", cb, onError); }
+  function watchStaples(cb, onError){ return watchKind("staple", cb, onError); }
 
   /* Read a recipe from photos or a link with the readRecipe server helper (functions/index.js).
      data: { photos: [{mimeType, data}] } or { url }. Resolves { name, description, ingredients[], sourceUrl }. */
@@ -231,7 +245,9 @@
   window.StoreRunSync = {
     readRecipe: readRecipe,
     saveRecipe: saveRecipe,
-    clearRecipes: clearRecipes,
+    saveStaple: saveStaple,
+    clearEdits: clearEdits,
+    watchStaples: watchStaples,
     watchRecipes: watchRecipes,
     saveAisle: saveAisle,
     savePlan: savePlan,

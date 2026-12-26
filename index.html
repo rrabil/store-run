@@ -672,6 +672,19 @@ input[type="text"]:focus,select:focus{outline:2px solid var(--accent);outline-of
 .q-card p{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
 .q-none{padding:18px;background:var(--surface);border:1px dashed var(--line);border-radius:12px;color:var(--ink-2)}
 
+.staple-list{margin-top:14px}
+.rows.staple-list .row{flex-wrap:nowrap}
+.staple-add{margin-top:14px}
+#stapleDownload{margin-top:8px}
+.staples-panel{margin-top:18px}
+.staples-toggle{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;text-align:left;
+  background:var(--accent-soft);color:var(--ink);border-radius:10px;font-size:15px}
+.staples-toggle span{flex:1 1 auto}
+.staples-toggle b{color:var(--accent)}
+.row.unpicked .tick{background:transparent;border-color:var(--muted)}
+.row.unpicked .tick svg{opacity:0}
+.pick-hint{margin:14px 0 0;font-size:14.5px;color:var(--ink-2)}
+
 /* ---------- bigger tap targets ---------- */
 .btn{min-height:44px;padding:8px 14px}
 .btn-small{min-height:40px}
@@ -997,10 +1010,21 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   <!-- ===== Staples ===== -->
   <div id="viewStaples" hidden>
     <div class="view-head">
-      <h2>A few quick questions</h2>
-      <p>Your usual staples are added automatically. You can drop anything you don&rsquo;t need in the next step.</p>
+      <h2>Your staples</h2>
+      <p>The things you buy most weeks. Everything ticked goes on this week&rsquo;s list. Untick what you don&rsquo;t need this time.</p>
     </div>
-    <div id="stapleBody" class="q-list"></div>
+    <div id="stapleBody"></div>
+    <form class="form-card staple-add" id="stapleAdd" hidden>
+      <div class="field">
+        <label for="stapleAddText">Add staples</label>
+        <div class="search-row">
+          <input type="text" id="stapleAddText" placeholder="e.g. Blueberries, eggs, almond milk" autocomplete="off">
+          <button type="submit" class="btn">Add</button>
+        </div>
+        <div class="field-hint">Separate several with commas. They&rsquo;ll be here every week.</div>
+      </div>
+    </form>
+    <button type="button" class="btn btn-quiet" id="stapleDownload">Download my staples</button>
     <div class="actionbar">
       <button type="button" class="btn btn-quiet" id="backToPick">&lsaquo; Meals</button>
       <span class="grow"></span>
@@ -1032,6 +1056,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   <div class="toolbar">
     <button class="btn" id="changeMeals">&lsaquo; Change meals</button>
     <button class="btn" id="hideDone" aria-pressed="false">Hide dropped</button>
+    <button class="btn" id="pickStaples" aria-pressed="false">Make staples</button>
     <button class="btn btn-quiet" id="resetAll">Restore all</button>
     <span class="spacer"></span>
     <button class="btn" id="importBtn">Import list</button>
@@ -1040,7 +1065,15 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     <span class="sync" id="sync" data-state="local">—</span>
   </div>
 
+  <section class="staples-panel" id="staplesPanel" hidden></section>
+
   <main id="list"></main>
+
+  <div class="actionbar" id="stapleBar" hidden>
+    <button type="button" class="btn btn-quiet" id="stapleBarCancel">Cancel</button>
+    <span class="grow"></span>
+    <button type="button" class="btn btn-primary btn-lg" id="stapleBarSave" disabled>Make staples</button>
+  </div>
 
   <section class="panel" id="notesPanel" hidden>
     <h2>Recipes this week</h2>
@@ -1174,6 +1207,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     var order = [];
     var byStore = {};
     state.items.forEach(function(it){
+      if(it.staple) return;   // shown in the staples panel instead
       if(!byStore[it.store]){ byStore[it.store] = {order:[], map:{}}; order.push(it.store); }
       var g = byStore[it.store];
       var sec = it.section || "OTHER";
@@ -1210,11 +1244,13 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     document.getElementById("meterFill").style.width = (all ? Math.round(kept/all*100) : 0) + "%";
     document.querySelectorAll(".store").forEach(function(n){
       var st = n.getAttribute("data-store");
-      var items = state.items.filter(function(i){ return i.store === st; });
+      var items = state.items.filter(function(i){ return i.store === st && !i.staple; });
       var k = items.filter(function(i){ return i.include; }).length;
       var c = n.querySelector(".store-count");
       if(c) c.textContent = k + "/" + items.length;
     });
+    var sc = document.getElementById("staplesCount");
+    if(sc) sc.textContent = staplesLabel();
   }
 
   function tickSvg(){
@@ -1236,6 +1272,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   }
 
   function renderRow(it){
+    if(picking) return renderPickRow(it);
     if(editingId === it.id) return renderEditor(it);
 
     var row = el("div", "row" + (it.include ? "" : " dropped"));
@@ -1270,6 +1307,91 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
 
     return row;
   }
+
+  /* ----- staples on the review screen -----
+     Staples have their own step, so here they sit folded in one panel. They're still on
+     the list: Copy for Keep includes them in their stores. */
+
+  var staplesOpen = false;
+  var picking = null;     // while choosing items to make staples: { itemId: true }
+
+  function staplesLabel(){
+    var all = state.items.filter(function(i){ return i.staple; });
+    var kept = all.filter(function(i){ return i.include; }).length;
+    return (kept === all.length ? kept : kept + " of " + all.length) +
+      (all.length === 1 ? " staple is" : " staples are") + " on this list too";
+  }
+
+  function renderStaplesPanel(){
+    var host = document.getElementById("staplesPanel");
+    host.innerHTML = "";
+    var items = state.items.filter(function(i){ return i.staple; });
+    host.hidden = !items.length || !!picking;
+    if(host.hidden) return;
+    var btn = el("button","staples-toggle");
+    btn.type = "button";
+    btn.setAttribute("aria-expanded", staplesOpen ? "true" : "false");
+    var label = el("span", null, staplesLabel());
+    label.id = "staplesCount";
+    btn.appendChild(label);
+    btn.appendChild(el("b", null, staplesOpen ? "Hide" : "Show"));
+    btn.addEventListener("click", function(){ staplesOpen = !staplesOpen; renderStaplesPanel(); });
+    host.appendChild(btn);
+    if(!staplesOpen) return;
+    STORES.concat(items.map(function(i){ return i.store; })).filter(function(s, i, a){ return a.indexOf(s) === i; }).forEach(function(store){
+      var mine = items.filter(function(i){ return i.store === store && !(hideDone && !i.include); });
+      if(!mine.length) return;
+      host.appendChild(el("div","section-label", store));
+      var rows = el("div","rows");
+      mine.forEach(function(it){ rows.appendChild(renderRow(it)); });
+      host.appendChild(rows);
+    });
+  }
+
+  /* A review row while choosing staples: the tick means "make this a staple". */
+  function renderPickRow(it){
+    var row = el("div", "row" + (picking[it.id] ? "" : " unpicked"));
+    var tick = el("button","tick");
+    tick.type = "button";
+    tick.setAttribute("role","checkbox");
+    tick.setAttribute("aria-checked", picking[it.id] ? "true" : "false");
+    tick.setAttribute("aria-label", "Make " + it.name + " a staple");
+    tick.appendChild(tickSvg());
+    row.appendChild(tick);
+    var body = el("div","body");
+    body.appendChild(el("div","name", it.name));
+    row.appendChild(body);
+    if(it.qty) row.appendChild(el("div","qty", it.qty));
+    row.addEventListener("click", function(){
+      if(picking[it.id]) delete picking[it.id]; else picking[it.id] = true;
+      row.classList.toggle("unpicked", !picking[it.id]);
+      tick.setAttribute("aria-checked", picking[it.id] ? "true" : "false");
+      updateStapleBar();
+    });
+    return row;
+  }
+
+  function updateStapleBar(){
+    document.getElementById("stapleBar").hidden = !picking;
+    document.getElementById("pickStaples").setAttribute("aria-pressed", picking ? "true" : "false");
+    if(!picking) return;
+    var n = Object.keys(picking).length;
+    var b = document.getElementById("stapleBarSave");
+    b.disabled = !n;
+    b.textContent = n ? "Make " + n + (n === 1 ? " staple" : " staples") : "Make staples";
+  }
+
+  function setPicking(on){
+    picking = on ? {} : null;
+    editingId = null;
+    render();
+  }
+
+  document.getElementById("pickStaples").addEventListener("click", function(){ setPicking(!picking); });
+  document.getElementById("stapleBarCancel").addEventListener("click", function(){ setPicking(false); });
+  document.getElementById("stapleBarSave").addEventListener("click", function(){
+    makeStaples(state.items.filter(function(i){ return picking[i.id]; }));
+  });
 
   function renderEditor(it){
     var isNew = !it.id;
@@ -1413,6 +1535,10 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     acts.appendChild(cancel);
     acts.appendChild(el("span","spacer"));
     if(!isNew){
+      var stp = el("button","btn", it.staple ? "Stop being a staple" : "Make a staple");
+      stp.type = "button";
+      stp.addEventListener("click", function(){ if(it.staple) unmakeStaple(it); else makeStaples([it]); });
+      acts.appendChild(stp);
       var del = el("button","btn btn-danger","Delete");
       del.type = "button";
       del.addEventListener("click", function(){ removeItem(it.id); });
@@ -1448,7 +1574,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     var head = el("div","store-head");
     head.appendChild(el("span","store-rule"));
     head.appendChild(el("h2","store-name", group.store));
-    var items = state.items.filter(function(i){ return i.store === group.store; });
+    var items = state.items.filter(function(i){ return i.store === group.store && !i.staple; });
     var keptN = items.filter(function(i){ return i.include; }).length;
     var cnt = el("span","store-count", keptN + "/" + items.length);
     head.appendChild(cnt);
@@ -1468,6 +1594,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
       sec.appendChild(rows);
     });
 
+    if(picking) return sec;
     var addKey = "new:" + group.store;
     var addWrap = el("div","rows");
     addWrap.style.marginTop = "10px";
@@ -1545,8 +1672,11 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
       e.appendChild(el("div","empty","Nothing on the list yet. Import a week, or add items below."));
       $list.appendChild(e);
     } else {
+      if(picking) $list.appendChild(el("p","pick-hint","Tick the things you buy most weeks. They’ll move to your Staples step and stay on this list."));
       grouped().forEach(function(g){ $list.appendChild(renderStore(g)); });
     }
+    renderStaplesPanel();
+    updateStapleBar();
 
     renderNotes();
     updateTally();
@@ -1666,7 +1796,8 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
           store: String(i.store || STORES[0]),
           section: String(i.section || "OTHER"),
           flag: !!i.flag,
-          include: i.include !== false
+          include: i.include !== false,
+          staple: !!i.staple
         };
       })
     };
@@ -1830,8 +1961,8 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     inp.multiple = true;
     inp.hidden = true;
     inp.addEventListener("change", function(){
-      var n = Object.keys(cloud.recipeEdits || {}).length;
-      if(inp.files.length && (!n || window.confirm("Recipes added, changed or deleted in the app (" + n + ") will be replaced by these files. To keep them, cancel and use Download my recipes on the Recipes page first, then upload that file. Continue?"))) uploadLibrary(inp.files);
+      var n = Object.keys(cloud.recipeEdits || {}).length + Object.keys(cloud.stapleEdits || {}).length;
+      if(inp.files.length && (!n || window.confirm("Recipes and staples added, changed or removed in the app (" + n + ") will be replaced by these files. To keep them, cancel, use Download my recipes (on the Recipes page) and Download my staples (on the Staples step) first, then upload those files. Continue?"))) uploadLibrary(inp.files);
       inp.value = "";
     });
     up.addEventListener("click", function(){ inp.click(); });
@@ -1896,7 +2027,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
       if(!files.recipes || !Array.isArray(files.recipes.recipes)) throw new Error("recipes.json doesn’t look like a recipe library");
       return StoreRunSync.saveLibrary(files).then(function(){
         /* The uploaded file is now the full picture: clear in-app edits so they don't mask it. */
-        return StoreRunSync.clearRecipes();
+        return StoreRunSync.clearEdits();
       });
     }).then(function(){
       showToast("Recipes uploaded");
@@ -1938,6 +2069,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         watchRecents();
         cloudWatch();
         recipeSyncWatch();
+        stapleSyncWatch();
         reloadLibrary();
         aisleSyncWatch();
         planSyncWatch();
@@ -2070,7 +2202,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     if(editingWeek) commitWeek();
     editingId = null;
     state.finishedAt = new Date().toISOString();
-    plan = { picks:[], onWeek:{}, season:{} };
+    plan = emptyPlan();
     savePlan();
     clearTimeout(saveTimer);
     saveNow();
@@ -2152,14 +2284,17 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   var SAMPLE_WEEK_TITLE = "Week of Jan 5, 2026";
   var BATCHES = [ { v:0.5, label:"½×" }, { v:1, label:"1×" }, { v:2, label:"2×" } ];
 
-  /* plan = what's been picked and answered so far (survives a refresh) */
-  var plan = { picks:[], onWeek:{}, season:{} };
+  /* plan = what's been picked and answered so far (survives a refresh).
+     skip = regular staples switched off for this week, by name. */
+  function emptyPlan(){ return { picks:[], onWeek:{}, season:{}, skip:{} }; }
+  var plan = emptyPlan();
   try {
     var rawPlan = JSON.parse(localStorage.getItem(PLAN_KEY) || "null");
     if(rawPlan && Array.isArray(rawPlan.picks)){
       plan.picks = rawPlan.picks.filter(function(p){ return p && typeof p.id === "string"; });
       plan.onWeek = rawPlan.onWeek || {};
       plan.season = rawPlan.season || {};
+      plan.skip = rawPlan.skip || {};
       plan.updatedAt = +rawPlan.updatedAt || 0;
     }
   } catch(e){}
@@ -2175,7 +2310,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   var planSync = { unsub:null, ready:false, last:null, timer:null };
 
   function planJson(p){
-    return JSON.stringify({ picks:p.picks || [], onWeek:p.onWeek || {}, season:p.season || {} });
+    return JSON.stringify({ picks:p.picks || [], onWeek:p.onWeek || {}, season:p.season || {}, skip:p.skip || {} });
   }
 
   function planPush(){
@@ -2197,6 +2332,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
       picks: Array.isArray(data.picks) ? data.picks.filter(function(p){ return p && typeof p.id === "string"; }) : [],
       onWeek: data.onWeek || {},
       season: data.season || {},
+      skip: data.skip || {},
       updatedAt: +remote.at || Date.now()
     };
     try { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); } catch(e){}
@@ -2259,8 +2395,10 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     })
       .then(function(lib){
         lib.baseRecipes = lib.recipes;
+        lib.baseStaples = lib.staples;
         library = lib;
         applyRecipeEdits();
+        applyStapleEdits();
         return library;
       });
     libraryPromise.catch(function(){ libraryPromise = null; });
@@ -2279,6 +2417,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   function showView(name){
     if(VIEWS.indexOf(name) === -1) name = "home";
     view = name;
+    if(picking && name !== "review") setPicking(false);
     VIEWS.forEach(function(v){ document.getElementById(VIEW_IDS[v]).hidden = (v !== name); });
     document.getElementById("topbar").hidden = (name === "home");
     document.getElementById("steps").hidden = !LIST_VIEWS[name];
@@ -2335,7 +2474,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   }
 
   function newList(){
-    plan = { picks:[], onWeek:{}, season:{} };
+    plan = emptyPlan();
     savePlan();
     document.getElementById("recipeSearch").value = "";
     go("pick");
@@ -2488,13 +2627,12 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   function renderStaples(){
     var host = document.getElementById("stapleBody");
     host.innerHTML = "";
+    document.getElementById("stapleAdd").hidden = false;
     var qs = StoreRunEngine.stapleQuestions(library, new Date());
     var staples = {};
     library.staples.staples.forEach(function(s){ staples[s.name] = s; });
-    if(!qs.length){
-      host.appendChild(el("div","q-none","No questions this week. Your usual staples will be added automatically."));
-      return;
-    }
+    var asks = el("div","q-list");
+    if(qs.length) host.appendChild(asks);
     qs.forEach(function(q){
       var card = el("div","q-card");
       if(q.type === "biweekly"){
@@ -2517,9 +2655,232 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
           function(v){ plan.season[q.name] = v; savePlan(); },
           q.name + ": include or skip"));
       }
-      host.appendChild(card);
+      asks.appendChild(card);
+    });
+
+    var asked = {};
+    qs.forEach(function(q){ asked[q.name] = true; });
+    var usual = library.staples.staples.filter(function(s){ return !asked[s.name]; })
+      .sort(function(a, b){ return a.name.localeCompare(b.name, undefined, { sensitivity:"base" }); });
+    if(!usual.length){
+      if(!qs.length) host.appendChild(el("div","q-none","No staples yet. Add the things you buy most weeks below."));
+      return;
+    }
+    var rows = el("div","rows staple-list");
+    usual.forEach(function(s){ rows.appendChild(stapleOpen === s.name ? stapleEditor(s) : stapleRow(s)); });
+    host.appendChild(rows);
+  }
+
+  var stapleOpen = null;   // name of the staple being edited
+
+  function stapleRow(s){
+    var row = el("div","row");
+    var tick = el("button","tick");
+    tick.type = "button";
+    tick.setAttribute("role","checkbox");
+    tick.appendChild(tickSvg());
+    function show(){
+      var on = !plan.skip[s.name];
+      row.classList.toggle("dropped", !on);
+      tick.setAttribute("aria-checked", on ? "true" : "false");
+      tick.setAttribute("aria-label", s.name + " this week");
+    }
+    tick.addEventListener("click", function(){
+      if(plan.skip[s.name]) delete plan.skip[s.name]; else plan.skip[s.name] = true;
+      savePlan();
+      show();
+    });
+    show();
+    row.appendChild(tick);
+    var body = el("div","body");
+    body.appendChild(el("div","name", s.name));
+    var qty = StoreRunEngine.stapleQty(s);
+    body.appendChild(el("div","note", (qty ? qty + " · " : "") + s.store + (s.note ? " · " + s.note : "")));
+    if(s.checkPantry) body.appendChild(el("span","chip","check pantry"));
+    row.appendChild(body);
+    var eb = el("button","edit-btn");
+    eb.type = "button";
+    eb.setAttribute("aria-label","Edit " + s.name);
+    eb.appendChild(pencilSvg());
+    eb.addEventListener("click", function(){ stapleOpen = s.name; renderStaples(); });
+    row.appendChild(eb);
+    return row;
+  }
+
+  function stapleEditor(s){
+    var box = el("form","editor");
+    box.appendChild(el("div","name", s.name));
+    function labelled(text, id, input){
+      var f = el("div","field");
+      var l = el("label", null, text);
+      l.setAttribute("for", id);
+      input.id = id;
+      f.appendChild(l); f.appendChild(input);
+      return f;
+    }
+    function choices(list, current){
+      var sel = document.createElement("select");
+      (list.indexOf(current) === -1 ? list.concat([current]) : list).forEach(function(x){
+        var o = document.createElement("option");
+        o.value = x; o.textContent = x; o.selected = x === current;
+        sel.appendChild(o);
+      });
+      return sel;
+    }
+    var qty = document.createElement("input");
+    qty.type = "text";
+    qty.value = StoreRunEngine.stapleQty(s);
+    qty.placeholder = "e.g. 2 cartons";
+    var store = choices(STORES, s.store), section = choices(allSections(), s.section);
+    box.appendChild(labelled("Usual quantity", "stapleQty", qty));
+    var pair = el("div","grid2");
+    pair.appendChild(labelled("Store", "stapleStore", store));
+    pair.appendChild(labelled("Aisle / section", "stapleSection", section));
+    box.appendChild(pair);
+    var acts = el("div","editor-actions");
+    var save = el("button","btn btn-primary","Save");
+    save.type = "submit";
+    acts.appendChild(save);
+    var cancel = el("button","btn btn-quiet","Cancel");
+    cancel.type = "button";
+    cancel.addEventListener("click", function(){ stapleOpen = null; renderStaples(); });
+    acts.appendChild(cancel);
+    acts.appendChild(el("span","spacer"));
+    var rm = el("button","btn btn-danger","Remove from staples");
+    rm.type = "button";
+    rm.addEventListener("click", function(){
+      stapleOpen = null;
+      storeStaple({ name:s.name, deleted:true });
+      renderStaples();
+      showToast(s.name + " removed from staples");
+    });
+    acts.appendChild(rm);
+    box.appendChild(acts);
+    box.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var next = Object.assign({}, s, { store:store.value, section:section.value });
+      if(qty.value.trim() !== StoreRunEngine.stapleQty(s)) next.qtyText = qty.value.trim();
+      stapleOpen = null;
+      storeStaple(next);
+      renderStaples();
+    });
+    return box;
+  }
+
+  /* ----- adding, changing and removing staples ----- */
+
+  cloud.stapleEdits = {};
+  var stapleUnsub = null;
+
+  function stapleEditsKey(){ return "storerun_stapleEdits:" + libraryBase(); }
+  function localStapleEdits(){
+    try { return JSON.parse(localStorage.getItem(stapleEditsKey()) || "{}") || {}; } catch(e){ return {}; }
+  }
+
+  function applyStapleEdits(){
+    if(!library || !library.baseStaples) return;
+    library.staples = Object.assign({}, library.baseStaples, {
+      staples: StoreRunEngine.applyStapleEdits(library.baseStaples.staples, library.cloud ? cloud.stapleEdits : localStapleEdits())
     });
   }
+
+  /* Save one staple (or {name, deleted:true}) where this library lives. */
+  function storeStaple(s){
+    var id = StoreRunEngine.stapleId(s.name);
+    if(library.cloud){
+      cloud.stapleEdits[id] = s;
+      StoreRunSync.saveStaple(id, s).catch(function(){ showToast("Couldn’t save " + s.name + " to your staples"); });
+    } else {
+      var all = localStapleEdits();
+      all[id] = s;
+      try { localStorage.setItem(stapleEditsKey(), JSON.stringify(all)); }
+      catch(e){ showToast("This browser’s storage is full"); }
+    }
+    applyStapleEdits();
+  }
+
+  /* Shared staples: follow everyone's changes live. */
+  function stapleSyncWatch(){
+    if(stapleUnsub){ stapleUnsub(); stapleUnsub = null; }
+    cloud.stapleEdits = {};
+    if(!cloud.user || !StoreRunSync.watchStaples) return;
+    stapleUnsub = StoreRunSync.watchStaples(function(map){
+      cloud.stapleEdits = map;
+      if(!library || !library.cloud) return;
+      applyStapleEdits();
+      if(view === "staples" && !stapleOpen) renderStaples();
+    }, function(){ showToast("Couldn’t load staples added in the app"); });
+  }
+
+  /* Move review items into the staples. They stay on this week's list. */
+  function makeStaples(items){
+    if(!items.length) return;
+    loadLibrary().then(function(){
+      items.forEach(function(it){
+        var known = StoreRunEngine.findStaple(library.staples.staples, it.name);
+        if(!known){
+          var s = { name:it.name, store:it.store, section:it.section || "OTHER" };
+          /* a cooking measure is what one recipe needs, not what you'd buy each week */
+          if(it.qty && !/\b(cups?|tbsp|tsp|cloves?|pinch(es)?|sprigs?)\b/i.test(it.qty)) s.qtyText = it.qty;
+          if(it.flag) s.checkPantry = true;
+          storeStaple(s);
+        }
+        delete plan.skip[known ? known.name : it.name];
+        it.staple = true;
+      });
+      savePlan();
+      picking = null;
+      editingId = null;
+      render();
+      scheduleSave();
+      showToast(items.length === 1 ? items[0].name + " is now a staple" : items.length + " items are now staples");
+    }).catch(function(){ showToast("Couldn’t load your staples. Try again."); });
+  }
+
+  function unmakeStaple(it){
+    loadLibrary().then(function(){
+      var known = StoreRunEngine.findStaple(library.staples.staples, it.name);
+      if(known) storeStaple({ name:known.name, deleted:true });
+      it.staple = false;
+      editingId = null;
+      render();
+      scheduleSave();
+      showToast(it.name + " is no longer a staple");
+    }).catch(function(){ showToast("Couldn’t load your staples. Try again."); });
+  }
+
+  /* "Blueberries, 2 cartons eggs" typed on the Staples step. */
+  document.getElementById("stapleAdd").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var inp = document.getElementById("stapleAddText");
+    var added = 0, had = [];
+    inp.value.split(/[,\n]/).forEach(function(part){
+      var p = RT.parseLine(part);
+      if(!p.name) return;
+      var known = StoreRunEngine.findStaple(library.staples.staples, p.name);
+      if(known){ delete plan.skip[known.name]; had.push(known.name); return; }
+      var section = suggestAisle(p.name).section;
+      var s = { name:p.name, store:RT.storeForSection(allRecipes(), section, STORES), section:section };
+      if(p.quantity != null){
+        s.quantity = p.quantity;
+        if(p.quantityMax != null) s.quantityMax = p.quantityMax;
+        if(p.unit) s.unit = p.unit;
+      }
+      storeStaple(s);
+      added++;
+    });
+    if(!added && !had.length) return;
+    savePlan();
+    inp.value = "";
+    renderStaples();
+    showToast((added ? "Added " + added : "Nothing new to add") + (had.length ? ". Already a staple: " + had.join(", ") : ""));
+  });
+
+  document.getElementById("stapleDownload").addEventListener("click", function(){
+    if(!library) return;
+    downloadJson(library.staples, "staples.json");
+  });
+
 
   /* ----- build the list ----- */
 
@@ -2531,7 +2892,8 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
     var out;
     try {
       out = StoreRunEngine.generate(library, picks, {
-        date: new Date(), onWeek: plan.onWeek, seasonOverride: plan.season
+        date: new Date(), onWeek: plan.onWeek, seasonOverride: plan.season,
+        skipStaples: Object.keys(plan.skip).filter(function(n){ return plan.skip[n]; })
       });
     } catch(e){
       showToast("Couldn’t build the list: " + e.message);
@@ -2551,7 +2913,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
   function startFresh(){
     if(!window.confirm("Clear the sample list and start with an empty one?")) return;
     state = normalize({ week:"Untitled week", items:[], recipeNotes:[] });
-    plan = { picks:[], onWeek:{}, season:{} };
+    plan = emptyPlan();
     savePlan();
     editingId = null;
     render();
@@ -2740,6 +3102,18 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
         : "Recipes you add or change here are saved in this browser. Download them to update your recipe files.";
   }
 
+  function downloadJson(data, filename){
+    var blob = new Blob([JSON.stringify(data, null, 2) + "\n"], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+
   function downloadRecipes(){
     var base = library.baseRecipes || library.recipes;
     var recipes = allRecipes();
@@ -2748,15 +3122,7 @@ input[type="text"],select{min-height:46px;font-size:16px;padding:9px 11px}
       categories: RT.categoriesFor(recipes, base.categories),
       recipes: recipes
     });
-    var blob = new Blob([JSON.stringify(out, null, 2) + "\n"], {type:"application/json"});
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = "recipes.json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    downloadJson(out, "recipes.json");
     showToast("Downloaded recipes.json (" + recipes.length + " recipes)");
   }
 
