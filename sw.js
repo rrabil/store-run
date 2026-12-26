@@ -44,7 +44,9 @@ self.addEventListener("fetch", function(ev){
   var url = new URL(req.url);
   if(url.origin !== self.location.origin) return;
   ev.respondWith(
-    fetch(req).then(function(res){
+    /* no-cache: check with the server every time. Otherwise the browser can pair a new page
+       with scripts it saved before an update, and screens fail to load. */
+    fetch(req, { cache: "no-cache" }).then(function(res){
       if(res && res.ok){
         var copy = res.clone();
         caches.open(CACHE).then(function(c){ c.put(req, copy); });
