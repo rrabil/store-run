@@ -156,6 +156,37 @@
   eq("day after Thanksgiving is out", Engine.inSeason(st[2].season, new Date(2026, 10, 27)), false);
   eq("staple questions name the biweekly item", Engine.stapleQuestions(sl, D).filter(function (q) { return q.type === "biweekly"; })[0].name, "Sample bread");
 
+  /* ---- staples and recipes never list the same thing twice ---- */
+  var same = function (a, b) { return !!Engine.findStaple([{ name: a }], b); };
+  eq("word order and hyphens don't matter", same("Cottage cheese, low fat", "low-fat cottage cheese"), true);
+  eq("a plainer recipe name is covered", same("Non-fat Greek yogurt", "Greek yogurt"), true);
+  eq("organic eggs cover large eggs", same("Cage-free organic eggs", "Large eggs"), true);
+  eq("strawberry covers strawberries", same("Strawberries", "strawberry"), true);
+  eq("avocado covers avocados", same("Avocados", "Avocado (ripe)"), true);
+  eq("frozen is a different item", same("Blueberries", "Frozen blueberries"), false);
+  eq("almond milk is not milk", same("Almond milk", "Milk"), false);
+  eq("full-fat yogurt is not covered by non-fat", same("Non-fat Greek yogurt", "Full-fat Greek yogurt"), false);
+  eq("egg noodles are not eggs", same("Eggs", "Egg noodles"), false);
+  var dl = lib([
+    rec("a", "Tacos", [ing("Avocado", 2, null), ing("Limes", 1, null)]),
+    rec("b", "Salad", [ing("Avocados", 1, null, { store: "Aldi" })])
+  ], [{ name: "Avocados", store: "Trader Joe's", section: "PRODUCE", quantity: 5 },
+    { name: "Eggs", store: "Trader Joe's", section: "PRODUCE", qtyText: "2 cartons" }]);
+  var d1 = Engine.generate(dl, [{ id: "a" }, { id: "b" }], { date: D });
+  eq("a staple in recipes is listed once", d1.items.filter(function (i) { return /avocado/i.test(i.name); }).length, 1);
+  eq("and it's marked as a staple", itemOf(d1, "Avocados").staple, true);
+  eq("it keeps the staple's own amount", itemOf(d1, "Avocados").qty, "5");
+  eq("its note says what the recipes need", itemOf(d1, "Avocados").note, "also for Tacos (2), Salad (1)");
+  eq("other recipe items are not staples", itemOf(d1, "Limes").staple, false);
+  eq("an amount typed in the app is used as is", itemOf(d1, "Eggs").qty, "2 cartons");
+  var d2 = Engine.generate(dl, [{ id: "a" }], { date: D, skipStaples: ["Avocados"] });
+  eq("a deselected staple comes back as a recipe item", itemOf(d2, "Avocado").staple, false);
+  eq("with the recipe's amount", itemOf(d2, "Avocado").qty, "2");
+  var ed = Engine.applyStapleEdits(st, { "bananas": { name: "Bananas", deleted: true }, "blueberries": { name: "Blueberries" },
+    "fruit-medley": { name: "Fruit medley", qtyText: "1 bag" } });
+  eq("in-app edits add, change and remove staples", ed.map(function (s) { return s.name + (s.qtyText ? " " + s.qtyText : ""); }).join(","),
+    "Sample bread,Seasonal bread,Fruit medley 1 bag,Blueberries");
+
   /* ---- sorting ---- */
   var sortLib = lib([rec("a", "A", [
     ing("Zucchini", 1, null, { store: "Lidl", section: "PRODUCE" }),

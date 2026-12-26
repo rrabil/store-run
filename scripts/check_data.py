@@ -153,6 +153,8 @@ def check_staples(folder, doc, stores, sections):
             err(w, "unknown store %r" % s.get("store"))
         if s.get("section") not in sections:
             err(w, "unknown section %r" % s.get("section"))
+        if not isinstance(s.get("qtyText", ""), str):
+            err(w, "qtyText must be text")
         if s.get("frequency", "weekly") not in ("weekly", "biweekly"):
             err(w, "frequency must be weekly or biweekly")
         se = s.get("season")

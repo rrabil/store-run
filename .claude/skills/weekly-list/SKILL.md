@@ -44,6 +44,7 @@ Follow `CLAUDE.md`'s weekly workflow exactly:
   save it to the library afterward.
 - Merge duplicate ingredients across recipes.
 - Append staples from `private/staples.md`, respecting seasonal/biweekly/check-pantry notes.
+  Mark each with `"staple": true`, and don't list a recipe ingredient that a staple already covers.
 - Route each item to a store via `private/store-routing.md` (store exceptions override the
   general logic).
 - Assign a section using `data/store-layouts.md`'s default list, in aisle-flow order.
