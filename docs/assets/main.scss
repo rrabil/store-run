@@ -1,0 +1,13 @@
+---
+---
+
+@import "minima";
+
+// Matches the image frame to the theme.
+:root {
+  --imf-border: #{$grey-color-light};
+  --imf-backdrop: #{$background-color};
+  --imf-text: #{$grey-color-dark};
+  --imf-focus: #{$brand-color};
+  --imf-scroll-margin: 16px;
+}

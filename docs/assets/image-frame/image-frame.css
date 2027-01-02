@@ -1,0 +1,287 @@
+/*
+ * Docs That Work: the image frame. Goes with image-frame.js.
+ *
+ * The frame has neutral colors for light mode and dark mode. To match a
+ * site, set any of these variables on :root:
+ *   --imf-radius, --imf-border, --imf-backdrop, --imf-footer, --imf-text,
+ *   --imf-button, --imf-focus, --imf-font, --imf-font-size,
+ *   --imf-scroll-margin
+ */
+/* The class is written twice on purpose. Themes style each <figure>, and
+   this rule must win against them. */
+.imf.imf {
+  --_radius: var(--imf-radius, 9px);
+  --_border: var(--imf-border, #e0e5ec);
+  --_backdrop: var(--imf-backdrop, #f3f5f8);
+  --_footer: var(--imf-footer, #ffffff);
+  --_text: var(--imf-text, #546b82);
+  --_button: var(--imf-button, #ffffff);
+  --_focus: var(--imf-focus, #3b5bdb);
+
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 24px 0 32px;
+  padding: 0;
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  overflow: hidden;
+  background: var(--_footer);
+  text-align: start;
+  /* Keeps a linked image clear of a fixed page header. */
+  scroll-margin-top: var(--imf-scroll-margin, 80px);
+}
+
+/* Dark mode: Material for MkDocs, Docusaurus, Quarto, and a generic class. */
+[data-md-color-scheme="slate"] .imf.imf,
+[data-theme="dark"] .imf.imf,
+body.quarto-dark .imf.imf,
+.dark .imf.imf {
+  --_border: var(--imf-border, #363b48);
+  --_backdrop: var(--imf-backdrop, #14171d);
+  --_footer: var(--imf-footer, #1d2029);
+  --_text: var(--imf-text, #aab4c8);
+  --_button: var(--imf-button, #1d2029);
+  --_focus: var(--imf-focus, #8ea2ff);
+}
+
+/* An image made for one color mode hides its whole frame in the other. */
+[data-md-color-scheme="slate"] .imf.imf:has(> .imf-stage > img:is([src$="#only-light"], [src$="#gh-light-mode-only"])),
+[data-md-color-scheme]:not([data-md-color-scheme="slate"]) .imf.imf:has(> .imf-stage > img:is([src$="#only-dark"], [src$="#gh-dark-mode-only"])),
+body.quarto-dark .imf.imf:has(> .imf-stage > img.light-content),
+body.quarto-light .imf.imf:has(> .imf-stage > img.dark-content) {
+  display: none;
+}
+
+.imf *,
+.imf *::before,
+.imf *::after {
+  box-sizing: border-box;
+}
+
+/* A small image still leaves room for the expand button. */
+.imf .imf-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-height: 52px;
+  background: var(--_backdrop);
+}
+
+.imf .imf-stage img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.imf[data-imf-ready] .imf-stage img {
+  cursor: zoom-in;
+}
+
+/* Buttons */
+.imf .imf-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--_border);
+  border-radius: min(var(--_radius), 8px);
+  background: var(--_button);
+  color: var(--_text);
+  cursor: pointer;
+}
+
+.imf .imf-btn:hover {
+  border-color: currentColor;
+  color: var(--_focus);
+}
+
+.imf .imf-btn:disabled {
+  border-color: var(--_border);
+  color: var(--_text);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.imf .imf-btn:focus-visible,
+.imf .imf-view:focus-visible {
+  outline: 2px solid var(--_focus);
+  outline-offset: 2px;
+}
+
+.imf .imf-view:focus-visible {
+  outline-offset: -2px;
+}
+
+.imf .imf-btn svg,
+.imf .imf-foot > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.imf .imf-stage .imf-expand {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+/* Footer */
+.imf .imf-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 10px 12px 10px 14px;
+  border-top: 1px solid var(--_border);
+  background: var(--_footer);
+  color: var(--_text);
+  font-family: var(--imf-font, inherit);
+  font-size: var(--imf-font-size, 0.9em);
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: start;
+}
+
+.imf .imf-foot > svg {
+  margin-top: 0.15em;
+}
+
+.imf .imf-caption {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.imf .imf-caption > p {
+  margin: 0;
+}
+
+.imf .imf-foot .imf-btn {
+  margin: -4px -4px -4px 0;
+  border-color: transparent;
+  background: none;
+}
+
+.imf .imf-foot .imf-expand {
+  margin-right: -6px;
+}
+
+.imf .imf-foot .imf-btn:hover {
+  border-color: currentColor;
+}
+
+/* The status stays in the page when it is empty, so that a screen reader
+   announces the text when it arrives. */
+.imf .imf-status {
+  color: var(--_focus);
+  white-space: nowrap;
+}
+
+.imf .imf-status:empty {
+  margin-left: -10px;
+}
+
+/* The larger view */
+.imf .imf-dialog {
+  width: min(1400px, 94vw);
+  height: min(92vh, 1000px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--_border);
+  border-radius: calc(var(--_radius) + 2px);
+  background: var(--_backdrop);
+  color: var(--_text);
+  overflow: hidden;
+}
+
+.imf .imf-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.imf .imf-dialog::backdrop {
+  background: rgba(10, 14, 20, 0.62);
+}
+
+.imf .imf-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px;
+}
+
+.imf .imf-view {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  padding: 0 16px 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.imf .imf-view img {
+  display: block;
+  flex: none;
+  max-width: none;
+  height: auto;
+  margin: auto;
+}
+
+.imf .imf-dialog .imf-foot {
+  max-height: 30%;
+  overflow: auto;
+}
+
+@media (max-width: 600px) {
+  .imf .imf-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .imf .imf-stage {
+    min-height: 60px;
+  }
+
+  .imf .imf-dialog {
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .imf .imf-view {
+    padding: 0 0 12px;
+  }
+}
+
+/* Print: the image and its description only. */
+@media print {
+  .imf {
+    break-inside: avoid;
+  }
+
+  .imf .imf-btn,
+  .imf .imf-status {
+    display: none;
+  }
+}
