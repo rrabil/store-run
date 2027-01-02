@@ -224,6 +224,20 @@ the workflow builds and publishes them on the next push, at https://getprovender
 - `docs/Gemfile` — pins the Jekyll/theme gem versions the workflow installs.
 - `docs/index.md` — the docs site's home page.
 - `docs/release-notes.md` — what changed in the app, for readers.
+- `docs/assets/main.scss` — the theme's styles, plus the image frame's colors.
+- `docs/_plugins/image_frame.rb` and `docs/assets/image-frame/` — the image frame (see below).
+
+To add a picture, put the file in `docs/images/` and give it its own paragraph, with a
+description in the square brackets:
+```
+![The shopping list, with two items ticked off](images/shopping-list.png)
+```
+The page then shows the picture in a frame with its description, a button that opens a larger
+view, and a button that copies a link to it. A picture with no description gets no frame. To
+leave the frame off one picture, add `{: data-imf="off" }` right after the closing parenthesis.
+To turn frames off everywhere, set `image_frames: false` in `docs/_config.yml`. The frame comes
+from the [Docs That Work Kit](https://github.com/rrabil/docs-that-work-kit/blob/main/image-frame/README.md);
+to update it, copy the kit's two `image-frame` files over the ones in `docs/assets/image-frame/`.
 
 To preview locally, you need Ruby and Bundler installed:
 ```

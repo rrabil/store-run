@@ -2,3 +2,5 @@ title: Provender
 description: Documentation for the Provender grocery list app.
 theme: minima
 markdown: kramdown
+# Puts a frame, with an expand button and a description, around each image.
+image_frames: true
